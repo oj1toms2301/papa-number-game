@@ -1,7 +1,8 @@
 'use strict';
 window.sound=(()=>{
-  let context, current, source, ticket=0, media, finishMedia, unlocked=false;
+  let context, current, voice, ticket=0, media, finishMedia, unlocked=false;
   const buffers=new Map();
+  let compliment;
   function open(){
     try {
       context??=new (window.AudioContext||window.webkitAudioContext)();
@@ -23,26 +24,81 @@ window.sound=(()=>{
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)stop();else if(unlocked)open()
   });
+  function usesBuffers(){
+    return !!context&&location.protocol!=='file:'
+  }
   function load(name){
-    if(!context||location.protocol==='file:')return null;
+    if(!usesBuffers())return null;
     if(!buffers.has(name)){
-      const result=fetch('audio/'+name+'.m4a',{signal:AbortSignal.timeout(4200)})
+      // Older Safari has AbortController but no AbortSignal.timeout().
+      const controller=window.AbortController&&new AbortController();
+      const timer=controller&&setTimeout(()=>controller.abort(),4200);
+      const result=fetch('audio/'+name+'.m4a',{signal:controller?.signal})
         .then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b))
-        .catch(()=>{buffers.delete(name);return null});
+        .catch(()=>{buffers.delete(name);return null})
+        .finally(()=>clearTimeout(timer));
       buffers.set(name,result)
     }
     return buffers.get(name)
   }
+  function preload(...names){
+    for(const name of names)if(typeof name==='string')load(name)
+  }
   function stop(){
     ticket++; current=null;
-    if(source){source.stop();source=null}
-    media?.pause();
+    if(voice){
+      // Fade only the outgoing voice. The next one can start right away.
+      const {source,gain}=voice;
+      const now=context.currentTime,end=now+.018;
+      gain.setValueAtTime(1,now);
+      gain.linearRampToValueAtTime(0,end);
+      source.stop(end);
+      voice=null
+    }
+    media?.pause();compliment?.pause();
     finishMedia?.() // pause() does not fire ended.
+  }
+  function playMedia(player){
+    return new Promise(resolve=>{
+      const finish=success=>{
+        if(finishMedia!==finish)return;
+        finishMedia=player.onended=player.onerror=null;
+        resolve(success)
+      };
+      finishMedia=finish;
+      player.onended=()=>finish(true);
+      player.onerror=()=>finish(false);
+      player.play().catch(()=>finish(false))
+    })
+  }
+  // Prepare the short reaction on its own media channel while the number plays.
+  // Keep the normal speech channel available as a fallback on gesture-only players.
+  async function praise(number,name){
+    const key=ticket;
+    if(usesBuffers()){
+      if(!compliment){
+        const player=new Audio();
+        try{
+          context.createMediaElementSource(player).connect(context.destination);
+          compliment=player
+        }catch{ /* Use the speech buffer on devices without a media source. */ }
+      }
+      if(compliment)compliment.src='audio/'+name+'.m4a'
+    }
+    await number;
+    await new Promise(resolve=>setTimeout(resolve,90));
+    if(key!==ticket)return; // Leaving the game or hiding the page calls stop().
+    if(!compliment)return say(name);
+    current=name;
+    const ok=await playMedia(compliment);
+    if(key!==ticket)return;
+    current=null;
+    if(!ok)return say(name)
   }
   async function say(...names){
     stop();
     const key=ticket;
-    for(const name of names)if(typeof name==='string')load(name);
+    preload(...names);
     for(const name of names){
       // Numeric entries are quiet gaps in milliseconds, cancelled by replay.
       if(typeof name==='number'){
@@ -53,23 +109,20 @@ window.sound=(()=>{
       const buffer=await load(name);
       if(key!==ticket)return;
       current=name;
-      await new Promise(resolve=>{
-        if(buffer){
-          source=context.createBufferSource();source.buffer=buffer;
-          source.connect(context.destination);source.onended=resolve;source.start()
-        }else{
-          media??=new Audio();media.muted=false;media.src='audio/'+name+'.m4a';
-          const finish=()=>{
-            if(finishMedia!==finish)return;
-            finishMedia=media.onended=media.onerror=null;
-            resolve()
-          };
-          finishMedia=media.onended=media.onerror=finish;
-          media.play().catch(finish)
-        }
-      });
+      if(buffer){
+        await new Promise(resolve=>{
+          const source=context.createBufferSource(),volume=context.createGain();
+          voice={source,gain:volume.gain};
+          source.buffer=buffer;
+          source.connect(volume).connect(context.destination);
+          source.onended=resolve;source.start()
+        })
+      }else{
+        media??=new Audio();media.muted=false;media.src='audio/'+name+'.m4a';
+        await playMedia(media)
+      }
       if(key!==ticket)return;
-      current=null;source=null
+      current=null;voice=null
     }
   }
   function fx(type,step=0){
@@ -88,5 +141,5 @@ window.sound=(()=>{
       osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01)
     })
   }
-  return {open,stop,say,fx,get current(){return current},get status(){return context?.state}}
+  return {open,stop,preload,say,praise,fx,usesBuffers,get current(){return current},get status(){return context?.state}}
 })();

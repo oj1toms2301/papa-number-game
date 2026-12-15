@@ -3,14 +3,27 @@ const main=document.querySelector('main');
 const by=id=>document.getElementById(id);
 const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기'};
 const key='sparkle-island.3';
-const initial=()=>({stage:0,levels:[0,1].map(()=>({count:0,won:[],best:0,deck:[],starts:[],last:null}))});
+const milestones=[3,6,10];
+const friendNames=['별이','삐약이','물범이','해님','야옹이','문어'];
+const initial=()=>({stage:0,clears:0,levels:[0,1].map(()=>({count:0,won:[],best:0,deck:[],starts:[],last:null}))});
 function load(){
   try{
     const s=JSON.parse(localStorage.getItem(key));
     if(s&&[0,1].includes(s.stage)&&s.levels?.length===2&&s.levels.every((l,i)=>
       [l.best,l.count].every(n=>Number.isInteger(n)&&n>=0&&n<=10)&&l.count<=l.best&&
       Array.isArray(l.won)&&l.won.every(m=>Object.hasOwn(titles,m))&&
-      ['starts','deck'].every(k=>Array.isArray(l[k])&&l[k].every(n=>numbers.range(i,k==='starts'?2:0).includes(n)))))return s
+      ['starts','deck'].every(k=>Array.isArray(l[k])&&l[k].every(n=>numbers.range(i,k==='starts'?2:0).includes(n))))){
+      // Old three-pad games can still have 28 or 38 in the saved deck.
+      s.levels.forEach((l,i)=>{
+        const valid=numbers.range(i,numbers.pathLength-1);
+        l.starts=l.starts.filter(n=>valid.includes(n));
+        // Only saves from before the island counter awarded a friend at nine.
+        if(!Object.hasOwn(s,'clears')&&l.best===9)l.earlyFriend=true
+      });
+      const completed=s.levels.filter(l=>l.best===10).length;
+      s.clears=Math.max(completed,Number.isSafeInteger(s.clears)?s.clears:0);
+      return s
+    }
   }catch{}
   return initial()
 }
@@ -42,11 +55,19 @@ function bind(id,fn){
   b.onpointerdown=e=>{if(e.isPrimary)sound.fx('drop')};
   b.onclick=fn
 }
+function collected(id){
+  const l=save.levels[Math.floor(id/3)];
+  return l.best>=milestones[id%3]||(id%3===2&&l.earlyFriend===true)
+}
+function jar(drop=false){
+  const n=level().count;
+  return `<div class="collection" aria-label="구슬 10개 중 ${n}개">${art.jar(n,drop)}<b>${n}<small> / 10</small></b></div>`
+}
 function menu(){
   clear();
   const stage=save.stage,swap=save.levels[0].best===10;
   const label=numbers.ranges[stage].join('~');
-  const friends=save.levels.flatMap((l,i)=>[3,6,9].flatMap((n,j)=>l.best>=n?[i*3+j]:[]));
+  const friends=friendNames.map((_,id)=>id).filter(collected);
   main.className='menu';
   main.innerHTML=art.scenery('menu')+`<header>${art.title()}</header>
     <section class="cards">${Object.entries(titles).map(([id,title])=>`
@@ -56,37 +77,90 @@ function menu(){
       <span class="start">${art.icon('play')}</span>
       ${level().won.includes(id)?art.icon('check','badge'):''}
     </button>`).join('')}</section>
-    <footer><div class="friends">${friends.map(id=>art.icon(id)).join('')}</div>
-    <div class="summary">${swap?`<button id="stage" aria-label="숫자 바꾸기">${label} ${art.icon('switch')}</button>`:`<b>${label}</b>`}${progress()}</div></footer>`;
-  for(const mode of 'CDH')bind(mode,()=>begin(mode,true));
+    <footer>
+      <div class="scene">${art.island(save.clears)}
+        <div class="friends">${friends.map(id=>art.icon(id)).join('')}</div>
+      </div>
+      ${jar()}
+      ${swap?`<button id="stage" aria-label="숫자 바꾸기 ${label}"><span>${label} ${art.icon('switch')}</span></button>`:`<b class="range"><span>${label}</span></b>`}
+      <button id="album" aria-label="친구 앨범 ${friends.length}명">${art.icon('album')}<span>친구 앨범</span></button>
+    </footer>`;
+  bind('album',album);
+  for(const mode of 'CDH'){
+    bind(mode,()=>begin(mode,true));
+    // The global gesture handler has opened Web Audio before this button runs.
+    by(mode).addEventListener('pointerdown',()=>sound.preload(mode))
+  }
   if(swap)bind('stage',()=>{save.stage=1-stage;store();menu();sound.fx('pop')})
+}
+function album(){
+  clear();
+  main.className='album';
+  main.innerHTML=art.scenery('menu')+`<header>
+      <button id="home" aria-label="앨범 닫기">${art.icon('home')}</button>
+      <h1>${art.icon('album')}친구 앨범</h1>
+    </header>
+    <section class="pages">${friendNames.map((name,id)=>{
+      const picture=art.icon(id);
+      if(!collected(id))return `<div class="sticker locked" aria-label="아직 만나지 못한 친구">${picture}</div>`;
+      return `<button id="friend${id}" class="sticker" aria-label="${name} 숫자 놀이">
+        ${picture}<span>${name} ${art.icon('listen')}</span><b></b></button>`
+    }).join('')}</section>`;
+  bind('home',menu);
+  let dancing,finish;
+  friendNames.forEach((_,id)=>{
+    if(!collected(id))return;
+    const b=by('friend'+id);
+    const range=numbers.range(Math.floor(id/3));
+    let index=milestones[id%3]-1;
+    bind(b.id,()=>{
+      clearTimeout(finish);
+      if(dancing===b){
+        for(const a of b.querySelector('svg').getAnimations())a.currentTime=0
+      }else dancing?.classList.remove('dancing');
+      const n=range[index];
+      index=(index+1)%range.length;
+      b.querySelector('b').textContent=n;
+      dancing=b;
+      b.classList.add('dancing');
+      sound.say('n'+n);
+      finish=after(()=>b.classList.remove('dancing'),1350)
+    })
+  })
 }
 function begin(mode,intro=false){
   clear();
   const l=level();
   if(l.count===10){l.count=0;store()}
   const q=numbers.question(Object.assign(l,{stage:save.stage}),mode);
-  const order=numbers.mix([0,1,2]);
+  const order=numbers.mix([...q.values.keys()]);
   round={mode,...q,order,step:0,won:false,mistakes:0};
-  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'이 열매를 받아 줘!'}[mode];
+  // Request this round first, then warm the rest of the island in the background.
+  if(intro)sound.preload(mode);
+  sound.preload(...(mode==='D'?q.values:[q.target,...q.values]).map(n=>'n'+n));
+  sound.preload(...numbers.range(save.stage).map(n=>'n'+n),'count','gift',save.stage?'done':'next');
+  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!'}[mode];
   main.className='playing '+mode;
   main.innerHTML=art.scenery(mode)+`
     <header><button id="home" aria-label="놀이 바꾸기">${art.icon('home')}</button>
     <div id="progress">${progress()}</div>
     <button id="again" aria-label="다시 듣기">${art.icon('listen')}</button></header>
-    <section id="prompt"><h1>${hint}</h1>${mode==='H'?`<div class="goal">${q.target}</div>`:''}</section>
+    <section id="prompt"><h1>${hint}</h1></section>
     <section id="field" aria-label="${titles[mode]}"></section><div id="hint"></div>`;
   bind('home',menu);
-  bind('again',()=>{if(!round.won){bounce(by('again'));speak(mode==='D')}});
+  bind('again',()=>{if(!round.won){bounce(by('again'));speak(false)}});
   if(mode==='C')bubbles();
   if(mode==='D')path();
   if(mode==='H')orchard(intro);
-  speak(intro)
+  // Later paths wait for the first touch or an explicit replay.
+  if(mode!=='D'||intro)speak(intro)
 }
 function speak(intro){
   const {target,mode,values,step}=round;
-  const voice=sound.say(...(intro?[mode]:[]),'n'+(mode==='D'?values[Math.max(0,step-1)]:target));
-  if(mode==='D')round.voice=round.prompt=voice
+  if(mode==='D'){
+    // On entry, read the instruction. The first pad speaks on contact.
+    round.voice=sound.say(intro?'D':'n'+values[Math.max(0,step-1)])
+  }else sound.say(...(intro?[mode]:[]),'n'+target)
 }
 function bounce(b){
   b.animate([{scale:1},{scale:.87,offset:.26},{scale:1.08,offset:.65},{scale:1}],{duration:365})
@@ -109,24 +183,37 @@ function help(b,n){
     by('hint').innerHTML=groups(round.target)
   }else if(round.mode==='D'){
     const k=Math.max(0,round.step-1);
-    round.voice=round.prompt=sound.say('n'+round.values[k]);
+    round.voice=sound.say('n'+round.values[k]);
     by('hint').innerHTML=groups(round.values[k])
   }else sound.say('n'+round.target)
+}
+let praiseIndex=0;
+const cheers={C:0,D:0,H:0};
+function celebrate(mode){
+  const field=by('field');
+  const actor=field.querySelector('.host,.guide,.rider');
+  actor.innerHTML=art.cheer(mode);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  field.classList.add(cheers[mode]++%2?'encore':'cheer');
+  main.insertAdjacentHTML('beforeend',`<div class="sparkles" aria-hidden="true">${art.twinkle().repeat(6)}</div>`)
 }
 function win(b){
   if(round.won)return;
   round.won=true;drag=null;
   const {mode,target}=round, l=level();
+  const finalVoice=mode==='D'?round.voice:sound.say('n'+target);
+  const praise=sound.praise(finalVoice,'cheer'+(1+praiseIndex++%3));
   l.count++;l.best=Math.max(l.count,l.best);l.last=target;
   if(!l.won.includes(mode))l.won.push(mode);
   const n=l.count,stage=save.stage;
-  by('progress').innerHTML=progress();
+  by('progress').innerHTML=jar(true);
+  if(n===10)save.clears++;
   if(n===10&&stage===0)save.stage=1;
   store();
   main.classList.add('happy');
   burst(b);sound.fx('win');
-  const finalVoice=mode==='D'?sayStep(2):sound.say('n'+target);
   by('hint').innerHTML='';
+  celebrate(mode);
   const result=`<div class="result"><b>${target}</b>${groups(target)}</div>`;
   if(mode==='H'){
     const prompt=by('prompt');
@@ -139,29 +226,26 @@ function win(b){
   const advance=()=>{
     if(round!==played||advanced)return;
     advanced=true;
-    if([3,6,9,10].includes(n))prize(mode,n,stage);
+    if(milestones.includes(n))prize(mode,n,stage);
     else begin(mode)
   };
-  // Give quick swipes time to finish speaking. A stalled audio device never locks play.
-  after(()=>finalVoice.then(advance),1850);
-  after(advance,5200)
-}
-function sayStep(i){
-  const r=round,prompt=r.prompt;
-  // A replay or correction replaces numbers still queued behind the old prompt.
-  const say=()=>{if(round===r&&r.prompt===prompt)return sound.say('n'+r.values[i])};
-  r.voice=i&&r.voice?r.voice.then(say):say();
-  return r.voice
+  // Keep the original result time. A stalled compliment gets at most one extra second.
+  after(()=>finalVoice.then(()=>{
+    if(round!==played)return;
+    praise.then(advance);
+    after(advance,950)
+  }),1850);
+  after(advance,mode==='D'?7500:5200)
 }
 function prize(mode,n,stage){
   clear();
-  const end=n===10,id=end?'star':stage*3+n/3-1;
-  const name=['별이','삐약이','물범이','해님','야옹이','문어'][id];
+  const end=n===10,id=stage*3+milestones.indexOf(n);
+  const name=friendNames[id];
   main.className='prize';
   main.innerHTML=art.scenery('menu')+`<section class="gift">
     <h1>${end?(stage?'두 섬을 다 깼어!':'31~40 열렸어!'):name+'의 반짝 그림'}</h1>
-    <div id="portrait">${art.portrait(id)}</div>
-    <b>10개 중 ${n}개</b>
+    <div id="portrait" aria-label="${name}">${art.portrait(id)}${end?art.icon('star','finish-star'):''}</div>
+    <b>${end?name+' · ':''}10개 중 ${n}개</b>
     <div class="actions"><button id="home" aria-label="놀이 바꾸기">${art.icon('home')}</button>
     <button id="next" aria-label="계속 놀기">${art.icon('play')}</button></div></section>`;
   bind('home',menu);bind('next',()=>begin(mode));
@@ -206,6 +290,11 @@ function path(){
     const i=Math.max(0,round.step-1);
     const [x,y]=center(i);
     guide.style.left=x+'px';guide.style.top=y+'px';
+    // Aim at the field center from the final pad, including after rotation.
+    if(round.step===round.values.length){
+      guide.style.setProperty('--in',field.clientWidth/2-x+'px');
+      guide.style.setProperty('--lift',`calc(${field.clientHeight/2-y}px + 80%)`)
+    }
     if(!drag){lead.style.opacity=0;return}
     lead.style.opacity=1;
     for(const [a,b] of Object.entries({x1:x,y1:y,x2:drag.x,y2:drag.y}))lead.setAttribute(a,b)
@@ -237,12 +326,13 @@ function path(){
   line();
   function step(i){
     const b=by('p'+i);
+    // A replay or hint may already be reading the first pad.
+    const name='n'+round.values[i];
+    if(sound.current!==name)round.voice=sound.say(name);
     b.classList.add('linked');bounce(b);round.step++;
     line();
-    if(round.step===3){win(b);lead.style.opacity=0;return}
+    if(round.step===round.values.length){win(b);lead.style.opacity=0;return}
     sound.fx('hop',i);
-    // The prompt already reads the first pad. Skip ahead only during the instruction.
-    if(i>0||sound.current==='D')sayStep(i);
     by('hint').innerHTML=groups(round.values[i])
   }
   function point(e){
@@ -295,13 +385,19 @@ function orchard(intro){
   const rail=by('rail'),cart=by('cart');
   const targetIndex=round.values.indexOf(round.target);
   const others=numbers.mix([0,1,2]),lane=others.pop(),start=others[0];
-  // Allow for H.m4a (2.79s), local playback startup and a second to react.
-  // Durations of n20..n40, rounded to 10ms. Never wait on audio playback.
-  const numberSeconds=[.70,1.20,1.06,1.15,.90,1.19,1.27,1.53,1.32,1.13,.70,
-    .98,.84,1.11,1.11,1.12,1.46,1.09,1.12,1.33,.89];
+  // H from voice/fix10.tsv, n20..n40 from voice/fix10d.tsv.
+  const introSeconds=2.246;
+  const numberSeconds=[.583,.691,.680,.738,.735,.648,.636,.644,.594,.618,.617,
+    .757,.772,.753,.832,.726,.731,.737,.675,.724,.501];
   const fallSeconds=5,catchStart=.92,catchEnd=1.055,reset=1.10,entry=-.05;
-  const goalTime=2.79+.07+numberSeconds[round.target-20]+1;
-  const heights=intro?numbers.mix([-.01,-.04]):numbers.mix([.19,.225,.26]);
+  // Leave a second after the word. Give three-syllable targets at least
+  // 4.05 s of flight, and keep the media player's startup allowance offline.
+  const spoken=numberSeconds[round.target-20];
+  const goalTime=sound.usesBuffers()
+    ? Math.max(round.target%10 ? 4.05 : 0, introSeconds+spoken+1.01)
+    : Math.max(4.483, introSeconds+.07+Math.max(...numberSeconds)+1);
+  // Keep the other apples in the same arrival range as the faster target.
+  const heights=intro?numbers.mix([.05,.085]):numbers.mix([.19,.225,.26]);
   if(intro)field.classList.add('launch');
   const fruits=round.values.map((n,i)=>({
     n,el:by('fruit'+i),lane:i===targetIndex?lane:others.pop(),
