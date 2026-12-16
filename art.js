@@ -95,35 +95,75 @@ const art=(()=>{
       p('M25 10H58M13 56V49Q13 44 19 40','none','white',4)+at(81,48,.9,pearl(0,0,-7,-4,4,7));
     return svg(glass+balls+rim,'0 0 100 110','jar')
   }
-  const tree=p('M-6 0L-4 -31H4L6 0Z','#ffa754','#a85331')+
-    p('M-13 -15C-37 -13 -37 -39 -22 -44C-17 -71 19 -70 22 -44C39 -38 35 -10 13 -15Q0 -8 -13 -15','url(#leaf)','#089769')+
-    p('M-15 -44Q-12 -53 -4 -54','none','#f5ffcf',4)+at(13,-39,.9,pearl(0,0,-6,-4,4,6));
-  const house=p('M-25 -27V0H25V-27Z','#fff5ce','#b75b34')+
-    p('M-31 -26Q-34 -28 -30 -32L-4 -51Q0 -54 4 -51L30 -32Q34 -26 28 -26Z','url(#apple)','#d52b5e')+
-    p('M-16 -27V-16M16 -27V-16','none','#ffb8b1',3)+
-    p('M-9 0V-10A9 9 0 0 1 9 -10V0Z','url(#aqua)','#216ab1',2.5)+dot(4,-7,1.6)+
-    at(-4,-39,.75,pearl(0,0,-6,5,8,-2));
-  const rainbow=['#ff648d','#ffcf34','#58de86','#47b2ff'].map((color,i)=>{
-    const r=58-i*6;
-    return p(`M${125-r} 63A${r} ${r} 0 0 1 ${125+r} 63`,'none',color,6.5)
-  }).join('');
-  const flag=p('M0 0V-21L20 -15L0 -9','#ac83f8','#6543bf',2.5);
-  const boat=p('M0 0V-28L-15 -3H0','white','#2479c6',2.5)+p('M-19 0H19L12 9H-12Z','url(#gold)','#cf6923',2.5);
+  // Movable gifts have the same square frame as the friends. Their silhouettes
+  // remain round even when the ground stretches to fit a different screen.
+  const tree=p('M53 66H67L69 96Q70 105 80 109Q60 116 40 109Q51 104 51 96Z','#ffae5d','#af5b36')+
+    p('M57 88L56 103','none','#ffe3a0',4)+
+    p('M32 78C6 79 1 43 23 36C23 19 39 7 58 7C80 7 94 16 97 35C123 45 111 83 86 79Q61 97 32 78Z','url(#leaf)','#058f64',3.5)+
+    gloss('M15 54Q18 42 30 39Q36 6 72 15Q43 17 39 45Q26 43 15 54Z',
+      'M29 69Q57 88 92 66Q64 97 29 69Z',pearl(80,28,73,22,84,34))+
+    p('M34 30Q37 21 50 18','none','#ffffd5',4)+use('flower',30,57,.54)+use('flower',84,49,.4);
+  const house=p('M17 52H103V99Q103 108 94 108H26Q17 108 17 99Z','#fff7cd','#aa573b')+
+    p('M19 61H101M21 100H99','none','#ffd18e',5)+
+    p('M79 36V18Q79 15 83 15H92Q96 15 96 18V48Z','#ff996a','#b9503f')+
+    p('M7 49L52 12Q60 5 68 12L113 49Q120 58 106 58H14Q0 58 7 49Z','url(#apple)','#ca3056',3.5)+
+    gloss('M15 50L54 16Q60 11 66 16L89 36Q62 22 55 27Z','M29 52H104Q72 58 29 52Z',pearl(74,35,67,31,82,38))+
+    p('M45 108V84A15 15 0 0 1 75 84V108Z','url(#aqua)','#2172b9')+dot(67,92,3,'#fff48d')+
+    [31,89].map(x=>dot(x,78,10,'#ea9453')+dot(x,78,7,'#54dfff')+dot(x-2,75,2.3)).join('');
+  const cloudBank=p('M4 83Q5 73 14 72C14 57 37 55 40 71C53 70 56 91 41 92H14Q3 92 4 83Z','url(#glass)','#248ed2',3);
+  const rainbow=['#dd4481','#ff7894','#ffcf34','#68e68e','#47b2ff','#876aed'].map((color,i)=>{
+    const r=[51,48,40,32,24,16][i];
+    return p(`M${60-r} 75A${r} ${r} 0 0 1 ${60+r} 75`,'none',color,9)
+  }).join('')+cloudBank+g('translate(120 0) scale(-1 1)',cloudBank)+
+    p('M24 47Q29 39 39 34','none','white',4)+pearl(78,37,71,32,83,42)+spark(98,23,7,'#ffcf24');
+  const flag=p('M24 20C51 -4 74 36 109 17Q114 16 112 23Q104 42 112 62Q114 66 109 69C71 88 59 48 24 72Z','url(#soap)','#5d47cd',3.5)+
+    p('M32 24Q42 20 56 26','none','#f3fcff',4)+use('star',43,21,.39,7)+pearl(94,34,86,32,100,38)+
+    p('M20 18V108','none','#9d5537',10)+p('M20 18V108','none','#ffbf60',5)+
+    dot(20,16,11,'#b75f2d')+dot(20,16,8,'url(#gold)')+dot(18,13,2.6);
+  const fronds=p('M60 40C62 16 81 4 101 12Q85 18 82 29C99 24 112 35 115 52Q94 40 85 43C96 50 95 67 88 76Q81 55 60 48Z','url(#leaf)','#098766')+
+    p('M69 36Q77 23 84 20M79 36Q92 31 102 39','none','#ffffae',3);
+  const palm=p('M53 42Q66 82 39 107Q60 115 77 107Q62 92 65 42Z','#ffb648','#b96028')+
+    p('M59 74L65 73M56 89L66 87M49 102L69 99','none','#e48a26',4)+
+    fronds+g('translate(120 0) scale(-1 1)',fronds)+
+    dot(50,49,11,'#b9642c')+dot(50,49,8,'url(#gold)')+dot(69,53,12,'#b9642c')+dot(69,53,9,'url(#gold)')+
+    pearl(67,50,63,46,71,55);
+  const boat=p('M61 12V89','none','#a15b34',5)+p('M61 8L89 15L61 24Z','url(#apple)','#cd315c',2.5)+
+    p('M54 23L11 75H54Z','url(#glass)','#2384c5')+p('M50 44L29 68H50Z','#ffffff')+
+    p('M68 28Q96 38 108 75H68Q79 53 68 28Z','url(#apple)','#cd315c')+
+    p('M79 43Q85 47 89 54','none','#fff7d2',4)+
+    p('M6 82H114L99 102Q95 108 84 108H36Q25 108 21 102Z','url(#gold)','#b35a2b')+
+    p('M19 87H57','none','#fff9d6',3)+[38,60,82].map(x=>dot(x,96,6,'#c87328')+dot(x,96,4,'white')).join('')+
+    pearl(90,91,85,87,95,94);
+  const parasol=p('M19 96L51 82Q56 80 62 82L105 94Q110 96 105 99L75 113Q70 115 65 113L20 101Q14 99 19 96Z','#83f8f6','#249aad')+
+    p('M33 102L69 86M50 107L87 91','none','white',5)+
+    g('rotate(-14 64 93)',
+      p('M64 93V7','none','#9f562f',8)+p('M64 93V7','none','#ffcb72',4)+
+      p('M21 45Q26 14 64 14Q102 14 107 45Q99 59 86 47Q74 59 64 47Q53 59 42 47Q31 59 21 45Z','url(#apple)','#c72c66',3.5)+
+      p('M42 46Q44 24 64 16Q84 24 86 46Q74 56 64 45Q53 56 42 46Z','white')+
+      p('M55 45Q54 24 64 16Q74 24 73 45Q68 49 64 46Q59 49 55 45Z','url(#apple)')+
+      dot(64,13,5,'#ffc739')+pearl(93,34,88,29,98,40));
+  const gifts={parasol,gift0:tree,gift1:house,gift2:rainbow,gift3:flag,gift4:palm,gift5:boat};
   function island(clears){
-    const beach=oval(105,82,100,16,'#d2ffff')+oval(105,80,94,15,'#61dffc')+
-      p('M17 73C23 33 185 35 193 73C197 99 14 99 17 73','url(#gold)','#e18b2a',2.5)+
-      p('M21 68C29 30 181 33 189 68C187 86 28 86 21 68','url(#leaf)','#099f76',2.5)+
-      use('flower',34,61,.42)+use('flower',81,55,.54)+use('flower',150,57,.39);
-    // Once the tree is full, replace one ornament per win.
-    const ornaments=[[40,34],[62,20],[70,39],[46,19],[55,37]].slice(0,Math.max(0,clears-6))
-      .map(([x,y],i)=>{
-        const kind=['apple','flower','star','bubble'][Math.floor((clears-7-i)/5)%4];
-        return kind==='flower'?use(kind,x,y,.45):use(kind,x-7,y-7,.12)
-      }).join('');
-    return svg((clears>=3?rainbow:'')+beach+
-      (clears>=1?at(55,62,.92,tree):'')+(clears>=2?at(118,62,.8,house):'')+
-      (clears>=4?at(118,21,.85,flag):'')+(clears>=5?at(168,62,.57,tree):'')+
-      (clears>=6?at(192,85,.85,boat):'')+ornaments,'0 0 210 100','island')
+    const surf=p('M3 199C7 122 95 95 196 100C305 97 390 138 387 207C390 264 305 299 195 296C99 301 1 268 3 199Z','#8dffffb8')+
+      p('M16 227Q7 209 14 188M37 248Q54 266 88 271M251 285Q275 284 299 277M346 253Q364 245 370 229','none','#eaffff',4)+
+      dot(24,247,3)+dot(330,265,3)+spark(67,276,6)+spark(357,251,5);
+    const sand=p('M15 191C14 131 96 97 192 96C295 92 377 128 375 200C377 251 296 281 194 281C81 281 12 250 15 191Z','url(#sand)','#e49830')+
+      p('M36 227Q59 261 149 270M263 267Q306 262 331 244','none','#fff7ad',5);
+    const lawn=p('M21 181C21 132 71 93 136 87C173 68 240 72 273 88C329 96 367 134 369 184C371 212 338 239 294 242C268 265 138 267 104 243C47 239 20 212 21 181Z','url(#meadow)','#169f78')+
+      p('M29 173Q35 106 137 94Q181 71 251 90Q167 84 143 108Q62 108 29 173Z','#f7ffb8')+
+      p('M36 202Q67 233 113 230Q194 266 285 230Q340 222 355 202Q333 237 291 236Q209 277 106 237Q54 232 36 202Z','#3eca68');
+    const tuft=p('M-8 0Q-8 -8 0 -3Q4 -12 9 -10L6 0Z','#3ebf60');
+    const garden=at(58,155,1,tuft)+at(105,116,.7,tuft)+at(314,136,1,tuft)+at(255,231,.8,tuft)+
+      use('flower',55,171,.69)+use('flower',70,183,.37)+use('flower',325,151,.54)+use('flower',118,222,.5);
+    // Six shell marks echo the first six gifts. Later wins change one
+    // ornament at a time, keeping the open space free for dragging.
+    const shells=[-1,1].flatMap(sign=>[0,1,2].map(i=>dot(195+sign*(87+i*12),258-i*4,3,'#eda44b'))).slice(0,clears).join('');
+    const ornaments=[0,-1,1,-2,2].slice(0,Math.max(0,clears-6)).map((slot,i)=>{
+      const x=195+slot*26,y=267-slot*slot;
+      const kind=['apple','flower','star','bubble'][Math.floor((clears-7-i)/5)%4];
+      return kind==='flower'?use(kind,x,y,.58):use(kind,x-10,y-10,.17)
+    }).join('');
+    return svg(surf+sand+lawn+garden+shells+ornaments,'0 0 390 320','island').replace('<svg ','<svg preserveAspectRatio="none" ')
   }
   const prize=[
     use('star'),
@@ -140,8 +180,10 @@ const art=(()=>{
       smile(60,57,1.15)+shine
   ];
   function install(){
-    const defs={whale:whale(),frog:frog(),bunny:bunny(),basket,pad,apple,bubble,cloud,flower,star,...icons,...prize};
+    const defs={whale:whale(),frog:frog(),bunny:bunny(),basket,pad,apple,bubble,cloud,flower,star,...icons,...gifts,...prize};
     document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      ${grad('sand','#ffed8a','#ffdf64','#ffc35b')}
+      ${grad('meadow','#ecff84','#b6f75a','#77e456')}
       ${grad('leaf','#dbff5d','#8aea39','#4bcd53')}
       ${grad('aqua','#65f1ff','#2499ff','#5361eb')}
       ${grad('apple','#ff9582','#ff4965','#f72a6d')}
@@ -169,6 +211,12 @@ const art=(()=>{
       </defs></svg>`)
   }
   const icon=(name,cls='')=>svg(use(name),undefined,cls);
+  // On later visits the same six large gifts earn a new charm each.
+  function present(i,clears,cls=''){
+    const turn=Math.floor((clears-1-i)/6);
+    const charm=turn>0?use(['star','apple','bubble'][(turn-1)%3],77,70,.37,6):'';
+    return svg(use('gift'+i)+charm,undefined,cls)
+  }
   function portrait(name){
     const lights=name===0||name==='star'
       ?spark(30,25,4.4)+dot(36,20,1.4)+spark(86,21,3.4)+spark(107,78,3.8):'';
@@ -188,12 +236,13 @@ const art=(()=>{
     // The small pad is flatter than the other two previews.
     const num=(x,y,n,c=ink)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${mode==='D'?23:26}" font-weight="950" fill="${c}">${n}</text>`;
     let v;
-    if(mode==='C')v=use('cloud',108,12,.8)+p('M-41 145Q-11 119 0 105Q19 81 48 100T112 97T200 90L244 94V185H-41','#50ccff')+
+    // Landscape cards clip the scenery well beyond the preview's left edge.
+    if(mode==='C')v=use('cloud',108,12,.8)+p('M-1024 111H-176C-95 111 -57 147 -25 128Q-11 119 0 105Q19 81 48 100T112 97T200 90L244 94V280H-1024Z','#50ccff')+
       g('',use('whale',39,7,.99,-5),'bob')+g('',use('bubble',2,12,.54)+num(34,52,start+3),'float')+
-      p('M-26 151Q-12 132 0 127Q42 102 72 119T133 115T199 105L253 105V183H-35','#249df4');
+      p('M-1024 123H-176C-105 123 -60 151 0 127Q42 102 72 119T133 115T199 105L253 105V280H-1024Z','#249df4');
     if(mode==='D')v=p('M12 87Q52 55 80 92','none','white',4)+use('pad',53,66,.87)+use('pad',0,55,.54)+num(31,94.5,start+1)+
       g('',use('frog',43,5,.90),'hop')+use('flower',131,110,.93)+use('flower',145,91,.55);
-    if(mode==='H')v=use('cloud',55,19,1.3)+p('M-74 156Q12 74 211 105V192H-74','#bce952')+use('bunny',60,0,.79)+
+    if(mode==='H')v=use('cloud',55,19,1.3)+p('M-1024 113H-176C-112 113 -80 152 -35.08 127.72Q51.8 80.2 211 105V280H-1024Z','#bce952')+use('bunny',60,0,.79)+
       g('',use('apple',0,12,.57)+num(34,55,start+5,'white'),'float')+use('basket',41,14,1.02)+oval(74,82,9,6,'white')+oval(128,82,9,6,'white');
     const [x,y]={C:[30,124],D:[31,29],H:[29,123]}[mode];
     return svg(v+spark(x,y,5)+dot(x+7,y-5,1.25),'0 0 162 140','preview')
@@ -226,5 +275,5 @@ const art=(()=>{
       g('',oval(36,64,8,5,'white')+oval(84,64,8,5,'white'),'grip')
   }
   const twinkle=()=>svg(pearl(10,10,4,6,15,14),'0 0 20 20','cheer-star');
-  return {install,icon,portrait,title,preview,scenery,rider,jar,island,cheer,twinkle}
+  return {install,icon,present,portrait,title,preview,scenery,rider,jar,island,cheer,twinkle}
 })();

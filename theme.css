@@ -23,41 +23,7 @@ svg{display:block;pointer-events:none;overflow:visible}
 .blink,.bob,.float,.hop{transform-box:fill-box;transform-origin:center}
 .blink{animation:blink 4s infinite}.bob{animation:bob 2.1s ease-in-out alternate infinite}.float{animation:float 1.9s ease-in-out alternate infinite}.hop{animation:hop 3s ease-in-out infinite}
 main[data-storage]::after{content:attr(data-storage);position:absolute;bottom:0;left:0;width:100%;font-size:14px;color:white;background:#563078;text-align:center;pointer-events:none}
-.menu{display:grid;grid-template-rows:17% 56% 27%;justify-items:center}
-.menu .shore{height:27%;bottom:0}
-.menu header{display:grid;place-items:center;width:100%}
-.logo{width:calc(73 * var(--u));max-height:87%;animation:float 4s ease-in-out infinite alternate}
-.cards{display:grid;width:min(90%,50dvh);grid-template-rows:repeat(3,1fr);gap:1.6dvh}
-.tile{position:relative;isolation:isolate;overflow:hidden;border-radius:calc(10 * var(--u));border:calc(1.3 * var(--u)) solid white;box-shadow:0 calc(1.4 * var(--u)) 0 #2682ba44,0 8px 20px #18669715;background:linear-gradient(140deg,#baffff,#70e0ff);--accent:#1685fa}
-.tile:active,.actions button:active{scale:.96;box-shadow:none;translate:0 4px}
-#D{background:linear-gradient(145deg,#ebff95,#7ef5a9);--accent:#02b680}
-#H{background:linear-gradient(135deg,#fff593,#ffcf55);--accent:#ff6451}
-.tile strong{position:absolute;left:7%;top:20%;letter-spacing:-.055em;font-size:calc(7.85 * var(--u));font-weight:950;white-space:nowrap;-webkit-text-stroke:calc(.22 * var(--u))}
-.preview{position:absolute;right:0;height:100%;width:51%;bottom:0}
-.start,.badge{display:grid;place-items:center;border-radius:50%}
-.start{position:absolute;left:7%;bottom:12%;height:29%;aspect-ratio:1;background:var(--accent);box-shadow:0 3px 0 #21226525}
-.start svg{width:100%}
-.badge{position:absolute;left:22%;bottom:14%;height:23%;background:#139e79;border:3px solid white}
-/* The book and the range selector have separate, oversized touch areas. */
-.menu footer{width:min(100%,110 * var(--u));position:relative;align-self:stretch;container-type:size}
-.scene{position:absolute;top:7%;left:50%;translate:-50% 0;width:min(54cqw,108cqh)}
-.island{width:100%}
-.friends{position:absolute;bottom:20%;width:100%;display:flex;justify-content:center;height:32%}
-.friends svg{height:100%;max-width:14.5%;filter:drop-shadow(0 2px 0 #16836344)}
-#stage,.range,#album,.menu .collection{position:absolute;bottom:4%;height:max(124px,60cqh);display:flex;align-items:center;justify-content:end;flex-direction:column;font-size:clamp(16px,min(5cqw,9cqh),30px)}
-#stage,.range{left:min(50%,100% - 186px);translate:-50% 0;width:max(124px,32cqw);height:max(124px,37cqh);bottom:0;padding-bottom:9cqh}
-#stage span,.range span,#album span,.collection b{border-radius:2em;box-shadow:0 .2em #0872ad44;background:white}
-#stage span,.range{color:#1559aa;white-space:nowrap}
-.range span{padding:.45em .85em}
-#stage span,#album span,.collection b{display:flex;align-items:center;justify-content:center;padding:.32em .7em;gap:.2em}
-#stage span{padding:.5em .6em}
-#stage svg{width:1.38em}
-#album,.menu .collection{width:max(124px,27cqw);padding-bottom:5cqh}
-#album{right:0}
-#album svg,.menu .jar{width:min(21cqw,41cqh);height:min(25cqw,45cqh);filter:drop-shadow(0 3px 0 #1577a74f)}
-#album span{color:#ba225c;font-size:.9em;white-space:nowrap}
-#album:active svg,#stage:active span{scale:.91}
-.collection b{color:#134378;white-space:nowrap}
+.collection b{display:flex;align-items:center;justify-content:center;gap:.2em;padding:.32em .7em;background:white;border-radius:2em;box-shadow:0 .2em #0872ad44;color:#134378;white-space:nowrap}
 .collection small{font-size:.75em}
 #progress .collection{display:flex;align-items:center;justify-content:center;gap:2px;font-size:clamp(17px,4.8vmin,30px)}
 #progress .jar{width:min(19vw,calc(var(--hit) * .75));flex:none}
@@ -133,8 +99,6 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .H #field{--fruit:min(32cqw,31cqh,205px)}
 .fruit{position:absolute;top:0;left:0;width:var(--fruit);height:var(--fruit);will-change:transform;z-index:1;pointer-events:none}
 .fruit b{font-size:calc(.36 * var(--fruit));color:white;translate:0 12%;text-shadow:0 3px 0 #c71552}
-/* The shorter first flight only needs room for the top of the apple. */
-.H #field.launch{margin-top:-5dvh;padding-top:5dvh;clip-path:inset(5dvh 0 0);mask:linear-gradient(transparent 5dvh,black 9dvh)}
 .fruit>span{position:relative;display:grid;place-items:center;width:100%;height:100%}
 .away>span{animation:away .42s ease-out forwards}
 @keyframes away{to{transform:translateY(-66%) scale(.55);opacity:0}}
@@ -155,28 +119,8 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .slide-right{right:-31%;--shift:22%;scale:-1 1}
 @keyframes slide-cue{0%,100%{opacity:.45}55%{opacity:1;translate:var(--shift) 0}}
 #rail[aria-valuenow="1"] .slide-left,#rail[aria-valuenow="3"] .slide-right,.happy #cart span{display:none}
-.prize{display:grid;place-items:center}
-.gift{position:relative;background:white;display:flex;align-items:center;flex-direction:column;justify-content:center;width:min(87%,63dvh);border-radius:12vmin;padding:6vmin 1vmin 0;gap:2vmin;box-shadow:0 9px #0c80bf55;animation:arrive .38s}
-.gift h1{font-size:6.6vmin}
-.gift b{font-size:clamp(20px,4.2vmin,34px)}
-.gift #home svg{background:#eff9ff;box-shadow:0 0 0 2px #bde3fa,0 5px 0 #93ccef}
-#portrait{position:relative;width:min(49vmin,38dvh);aspect-ratio:1;background:
-  radial-gradient(closest-side,#fff4a8 50%,#fff1bd99 80%,#fff9 94%,#fff0),
-  linear-gradient(140deg,#b7f5ff,#fff1a2 31%,#ffcb89 67%,#ffc0ee);border-radius:50%;padding:2vmin}
-#portrait .finish-star{position:absolute;right:-3%;bottom:1%;width:37%;rotate:12deg;filter:drop-shadow(0 3px 0 #b06f363d)}
-#portrait svg{animation:float 2s ease-in-out infinite alternate}
-.actions{display:flex}
 @media(orientation:landscape){
   main{--u:min(.53vw,1dvh)}
-  .menu{grid-template-columns:42% 55%;grid-template-rows:40% 60%}
-  .cards{grid-area:1/2/3/3;width:min(100%,117dvh);height:93%;align-self:center;gap:3dvh}
-  .tile strong{font-size:min(7.2dvh,4.9vw);top:50%;translate:0 -50%}
-  .preview{width:40%}
-  .start{left:50%;top:50%;translate:-50% -50%;width:min(14%,10dvh);bottom:auto;height:auto}
-  .badge{left:4%;bottom:6%;height:23%}
-  .menu footer{width:100%}
-  .menu .shore{height:49%}
-  .scene{width:min(79cqw,93cqh);top:9%}
   #progress .jar{width:min(15dvh,110px)}
   .playing{grid-template-columns:35% 65%;grid-template-rows:45% 35% 20%}
   .playing header{align-self:start;flex-wrap:wrap;justify-content:center}
@@ -191,19 +135,11 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   .host{left:36%;bottom:0}
   .result{flex-direction:column;gap:.25em}
   .groups{font-size:min(3.4vmin,1.55vw)}
-  .gift{width:78%;height:86%;display:grid;grid-template-columns:45% 55%;grid-template-rows:28% 22% 50%;padding:4vmin;justify-items:center;gap:0}
-  #portrait{grid-area:1/1/4/2;width:min(59vmin,100%);max-height:100%;align-self:center}
-  .gift h1{font-size:6.1vmin}
+
 }
 @media(max-height:530px) and (orientation:landscape){
   main{--hit:124px}
   .playing header{justify-content:space-evenly}
-  .menu{grid-template-columns:41% 57%}
-  .scene{width:min(57cqw,90cqh);top:5%}
-  .menu .shore{height:44%}
-  /* 390px = 위 4 + 카드 124×3 + 간격 4×2 + 아래 6 */
-  .cards{height:calc(100% - 10px);align-self:start;margin-top:4px;gap:4px}
-  .tile{border-width:3px;box-shadow:0 3px 0 #2682ba44,0 2px 4px #18669715}
   .playing{grid-template-rows:49% 34% 17%}
 }
 @media(max-width:365px) and (orientation:portrait){
@@ -212,89 +148,107 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   #progress .jar{width:16vw}
 }
 @media(prefers-reduced-motion:reduce){
-  .sky,.sky-light,.logo,.bob,.float,.blink,.hop,.guide,.glint,.luster path,.friends svg,.host,.C .piece:not(.popped) span,#portrait svg{animation:none}
+  .sky,.sky-light,.logo,.bob,.float,.blink,.hop,.guide,.glint,.luster path,.host,.C .piece:not(.popped) span{animation:none}
 }
 
 .demo{animation:none;filter:drop-shadow(0 2px 2px #ff3899);z-index:3;background:white;width:9px;margin:-4.5px}
-/* A reaction fits inside the 1.85 s answer. Keep each pose inside the field. */
+/* Keep the whole celebration inside the existing 1.85 s answer. */
 .happy .host,.happy .guide{animation:none}
 .happy .paws{opacity:0}
+@media(orientation:landscape) and (max-width:740px){
+  /* Keep the answer visible when the two regular buttons would wrap. */
+  .playing.happy #home,.playing.happy #again{width:50%;height:29dvh}
+  .playing.happy #home svg,.playing.happy #again svg{max-width:17dvh}
+}
 @media(prefers-reduced-motion:no-preference){
-  .cheer .host,.encore .host{--in:calc(49cqw - 50%);animation:breach 1.34s ease-in-out}
+  .cheer .host,.encore .host{
+    --in:calc(49cqw - 50%);--lift:calc(50% - 51cqh);
+    --middle:translate(var(--in),var(--lift)) scale(var(--peak));
+    animation:breach 1.8s ease-in-out
+  }
   .encore .host{animation-name:roll}
   @media(orientation:landscape){
-    .cheer .host,.encore .host{--in:calc(14cqw - 50%)}
+    .cheer .host,.encore .host{--in:calc(14cqw - 50%);--lift:calc(50% - 50cqh)}
   }
-  .happy .fin{transform-origin:66px 81px;animation:wave .32s ease-in-out .12s 3}
-  .happy .spout{transform-origin:46px 36px;animation:spray .6s ease-out .06s 2}
+  .happy .fin{transform-origin:66px 81px;animation:wave .32s ease-in-out .12s 5}
+  .happy .spout{transform-origin:46px 36px;animation:spray .60s ease-out .03s 3}
   @keyframes wave{50%{transform:rotate(-65deg)}}
-  @keyframes spray{15%{transform:scale(.65,.4)}55%{transform:scale(1.35,1.7)}}
+  @keyframes spray{15%{transform:scale(.65,.4)}55%{transform:scale(1.3,1.45)}}
   @keyframes breach{
-    9%{transform:translateY(4%) scale(1,.91)}
-    38%{transform:translate(var(--in),-89%) rotate(24deg) scale(1.32)}
-    64%{transform:translate(var(--in),-78%) rotate(-17deg) scale(1.25)}
-    89%{transform:translateY(3%) scale(1,.93)}
+    5%{transform:translateY(4%) scale(1,.91)}
+    31%{transform:var(--middle) translateY(-4%) rotate(16deg)}
+    54%{transform:var(--middle) translateY(9%) rotate(-12deg) scale(.94)}
+    73%{transform:var(--middle) translateY(-3%) rotate(12deg)}
+    94%{transform:translateY(3%) scale(1,.93)}
   }
   @keyframes roll{
-    30%{transform:translate(var(--in),-71%) rotate(-32deg) scale(1.18)}
-    57%{transform:translate(var(--in),-97%) rotate(-307deg) scale(1.3)}
-    79%{transform:translate(var(--in),-54%) rotate(-367deg) scale(1.13)}
+    26%{transform:var(--middle) translateY(6%) rotate(-30deg) scale(.94)}
+    58%{transform:var(--middle) translateY(-3%) rotate(-330deg)}
+    76%{transform:var(--middle) translateY(4%) rotate(-372deg) scale(.95)}
     to{transform:rotate(-360deg)}
   }
-  /* The guide's normal transform places its feet above the number. */
+  .D.happy .piece,.D.happy .trail{opacity:.09;transition:opacity .42s .22s}
   .cheer .guide,.encore .guide{
-    --home:translate(-50%,-130%);--middle:var(--home) translate(var(--in),var(--lift));
-    animation:frog-hop 1.15s ease-in-out .27s
+    --home:translate(-50%,-130%);--middle:var(--home) translate(var(--in),var(--lift)) scale(var(--peak));
+    animation:frog-hop 1.52s ease-in-out .27s
   }
   .encore .guide{animation-name:frog-dance}
   @keyframes frog-hop{
-    8%{transform:var(--home) translateY(6%) scale(1.08,.8)}
-    35%{transform:var(--middle) translateY(-55%) rotate(-9deg) scale(2)}
-    54%{transform:var(--middle) translateY(20%) scale(1.92,1.56)}
-    72%{transform:var(--middle) translateY(-37%) rotate(10deg) scale(1.9)}
+    5%{transform:var(--home) translateY(6%) scale(1.08,.8)}
+    29%{transform:var(--middle) translateY(-9%) rotate(-8deg)}
+    50%{transform:var(--middle) translateY(12%) scale(.99,.84)}
+    72%{transform:var(--middle) translateY(-8%) rotate(9deg)}
     94%{transform:var(--home) translateY(4%) scale(1.05,.9)}
   }
   @keyframes frog-dance{
-    30%{transform:var(--middle) rotate(-23deg) scale(1.84)}
-    48%{transform:var(--middle) translateY(-36%) rotate(18deg) scale(2)}
-    67%{transform:var(--middle) rotate(-15deg) scale(1.86)}
-    82%{transform:var(--middle) translateY(-22%) rotate(9deg) scale(1.65)}
+    24%{transform:var(--middle) rotate(-16deg) scale(.93)}
+    44%{transform:var(--middle) translateY(-6%) rotate(15deg)}
+    61%{transform:var(--middle) rotate(-14deg) scale(.95)}
+    78%{transform:var(--middle) translateY(-4%) rotate(9deg)}
   }
-  /* The rabbit leaves the basket, so the basket can stay on its rail. */
-  .happy .jumper{transform-origin:60px 46px;--in:0px;animation:bunny-hop 1.22s ease-in-out .17s}
-  .happy [aria-valuenow="1"] .jumper{--in:55px}
-  .happy [aria-valuenow="3"] .jumper{--in:-55px}
+  /* Wait for .cheer/.encore: .happy is set before the SVG has its jump
+     coordinates, which can leave the compositor stuck at the starting pose. */
+  .cheer .jumper,.encore .jumper{
+    transform-origin:60px 46px;--middle:translate(var(--in),var(--lift)) scale(var(--peak));
+    animation:bunny-hop 1.64s ease-in-out .15s
+  }
   .encore .jumper{animation-name:bunny-sway}
-  .happy .paws{animation:show-paws 1.22s linear .17s}
-  .happy .grip{animation:release 1.22s linear .17s}
-  @keyframes show-paws{11%,90%{opacity:0}18%,84%{opacity:1}}
-  @keyframes release{10%,91%{opacity:1}16%,85%{opacity:0}}
+  .cheer .paws,.encore .paws{animation:show-paws 1.64s linear .15s}
+  .cheer .grip,.encore .grip{animation:release 1.64s linear .15s}
+  @keyframes show-paws{7%,93%{opacity:0}15%,85%{opacity:1}}
+  @keyframes release{6%,94%{opacity:1}12%,88%{opacity:0}}
   @keyframes bunny-hop{
-    8%{transform:translateY(5px) scale(1,.85)}
-    35%{transform:translate(var(--in),-123px) rotate(12deg) scale(2.05)}
-    56%{transform:translate(var(--in),-76px) rotate(-8deg) scale(1.69)}
-    72%{transform:translate(var(--in),-103px) rotate(-13deg) scale(1.94)}
-    94%{transform:translateY(4px) scale(1,.9)}
+    5%{transform:translateY(5px) scale(1,.85)}
+    29%{transform:var(--middle) translateY(-4px) rotate(11deg)}
+    52%{transform:var(--middle) translateY(12px) rotate(-7deg) scale(.86)}
+    73%{transform:var(--middle) translateY(-4px) rotate(-11deg)}
+    95%{transform:translateY(4px) scale(1,.9)}
   }
   @keyframes bunny-sway{
-    28%{transform:translate(var(--in),-91px) rotate(-19deg) scale(1.8)}
-    48%{transform:translate(var(--in),-114px) rotate(21deg) scale(2)}
-    68%{transform:translate(var(--in),-87px) rotate(-18deg) scale(1.85)}
-    79%{transform:translate(var(--in),-74px) rotate(9deg) scale(1.65)}
+    25%{transform:var(--middle) rotate(-15deg) scale(.95)}
+    44%{transform:var(--middle) translateY(-4px) rotate(16deg)}
+    61%{transform:var(--middle) rotate(-15deg) scale(.93)}
+    78%{transform:var(--middle) rotate(8deg)}
   }
   .sparkles{position:absolute;inset:0;pointer-events:none;z-index:1}
-  .cheer-star{position:absolute;width:clamp(34px,11vmin,68px);filter:drop-shadow(0 1px 2px #498bcd66);
-    animation:shimmer .85s ease-out .18s both}
-  .cheer-star:nth-child(1){left:6%;top:33%}
-  .cheer-star:nth-child(2){right:7%;top:36%;animation-delay:.32s}
-  .cheer-star:nth-child(3){left:17%;top:56%;animation-delay:.27s}
-  .cheer-star:nth-child(4){right:17%;top:53%}
-  .cheer-star:nth-child(5){left:9%;top:77%;animation-delay:.41s}
-  .cheer-star:nth-child(6){right:8%;top:75%;animation-delay:.38s}
+  .cheer-star{position:absolute;width:min(16cqw,18cqh);filter:drop-shadow(0 2px 2px #498bcd66);
+    animation:shimmer 1.24s ease-out .18s both}
+  .cheer-star .pearl path{stroke:#2487ce;stroke-width:1;paint-order:stroke fill}
+  .H .cheer-star .pearl path{stroke:#d54869;stroke-width:1.4}
+  .cheer-star:nth-child(1){left:9%;top:12%}
+  .cheer-star:nth-child(2){right:9%;top:14%;animation-delay:.32s}
+  .cheer-star:nth-child(3){left:1%;top:46%;animation-delay:.27s}
+  .cheer-star:nth-child(4){right:1%;top:44%}
+  .cheer-star:nth-child(5){left:10%;top:75%;animation-delay:.41s}
+  .cheer-star:nth-child(6){right:9%;top:72%;animation-delay:.38s}
+  .H .cheer-star:nth-child(3),.H .cheer-star:nth-child(4){top:34%}
+  .H .cheer-star:nth-child(5),.H .cheer-star:nth-child(6){top:64%}
   @keyframes shimmer{
     from{opacity:0;transform:translateY(58%) scale(.2)}
-    36%{opacity:1;transform:scale(1.22)}
-    to{opacity:0;transform:translateY(-75%) scale(.45)}
+    29%{opacity:1;transform:scale(1.25)}
+    53%{opacity:1;transform:scale(.91)}
+    73%{opacity:1;transform:scale(1.15)}
+    to{opacity:0;transform:translateY(-65%) scale(.45)}
   }
 }
 @media(orientation:landscape){
@@ -307,41 +261,13 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   .slide-left,.slide-right{animation:none}
 }
 
-/* Friend album. The card itself is the play button. */
-.album{display:grid;grid-template-rows:var(--hit) 1fr;justify-items:center;padding:0 5vw 6dvh;background:linear-gradient(#8ce8ff,#ddfbff 78%)}
-.album header{align-items:center;display:flex;width:min(100%,80dvh);position:relative;justify-content:center}
-.album #home{position:absolute;left:0}
-.album #home svg{width:max(2cm,62%)}
-.album h1{display:flex;align-items:center;gap:.25em;margin-left:var(--hit)}
-.album h1 svg{width:1.7em;rotate:-8deg}
-.pages{display:grid;width:min(100%,66dvh);grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:min(4.5vw,2.5dvh)}
-.sticker{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;min-width:0;container-type:size;position:relative;border-radius:8vmin;background:linear-gradient(150deg,#fff9d0,#ffe0a0);border:1.3vmin solid white;box-shadow:0 1vmin #2189c647}
-.sticker:nth-child(2),.sticker:nth-child(6){background:linear-gradient(150deg,#ffeefa,#ffc9de)}
-.sticker:nth-child(3),.sticker:nth-child(4){background:linear-gradient(150deg,#e7fff7,#98f2e2)}
-.sticker>svg{width:min(84cqw,70cqh);filter:drop-shadow(0 1.8cqh 0 #8c5a3b22)}
-.sticker span{display:flex;align-items:center;justify-content:center;gap:.22em;border-radius:2em;background:white;padding:.1em .65em;font-size:min(13cqw,12cqh)}
-.sticker span svg{width:1.45em}
-.sticker.locked{background:#e5f7ffbd;border-color:#ffffffa6;box-shadow:0 .85vmin #2189c62b}
 .locked>svg{filter:brightness(0) saturate(100%) invert(72%) sepia(17%) saturate(892%) hue-rotate(164deg);opacity:.65}
-.sticker b{display:none;position:absolute;right:2%;top:2%;border-radius:50%;width:1.65em;text-align:center;line-height:1.65;background:white;font-size:min(22cqw,22cqh);color:#ee3067;box-shadow:0 .1em #d8669744}
 .dancing b{display:block}
 .dancing>svg{animation:dance .6s ease-in-out 2}
 @keyframes dance{
   25%{transform:translate(-7%,-8%) rotate(-14deg)}
   50%{transform:translateY(3%) scale(1.05,.95)}
   75%{transform:translate(6%,-8%) rotate(12deg)}
-}
-@media(orientation:landscape){
-  .album{grid-template-rows:1fr;grid-template-columns:24% 76%;padding:5dvh 4vw 6dvh 0}
-  .album header{flex-direction:column-reverse;gap:3dvh}
-  .album #home{position:static}
-  .album h1{margin:0;flex-direction:column;font-size:min(4vw,7dvh)}
-  .album h1 svg{width:2.5em}
-  .pages{width:min(100%,166dvh);grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4dvh}
-}
-@container (width < 345px){
-  #stage,.range{width:33.33cqw;left:50%}
-  #album,.menu .collection{width:33.33cqw}
 }
 @media(prefers-reduced-motion:reduce){
   .jar .falling,.dancing>svg{animation:none}

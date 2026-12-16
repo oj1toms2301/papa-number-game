@@ -1,0 +1,162 @@
+/* The home preview and the full island share the same movable artwork. */
+.menu,.album{display:grid;justify-items:center;container-type:size;background:linear-gradient(#80e2ff,#d5fcff 32%,#65eaff 32.3%,#22bdf9 68%,#188de7)}
+.menu .sky,.album .sky{width:min(100%,109dvh)}
+.menu .shore,.album .shore{height:46%;bottom:0}
+.menu{grid-template-rows:19% 1fr 30%;padding:0 2.5% 3dvh}
+.menu header,.album header{width:100%;display:flex;align-items:center;justify-content:space-between}
+.menu header{max-width:80dvh;font-size:clamp(15px,min(4.25cqw,2.7cqh),30px)}
+.logo{width:49%;max-height:88%;animation:float 4s ease-in-out infinite alternate}
+#stage,.range,.menu .collection{display:flex;align-items:center;justify-content:center;width:25%;height:100%}
+.menu .collection{flex-direction:column;gap:.22em}
+.menu .jar{height:min(15cqw,10cqh);filter:drop-shadow(0 3px 0 #1577a74f)}
+#stage span,.range span,.isle-label,#decorate{border-radius:2em;box-shadow:0 .22em #0872ad55;background:white;display:flex;align-items:center;justify-content:center;color:#1559aa;white-space:nowrap;gap:.15em;padding:.5em .58em}
+#stage span{font-size:.89em}
+#stage svg{width:1.35em}
+#album{width:min(100%,75dvh);height:100%;display:grid;grid-template-rows:83% 17%;justify-items:center;align-items:center}
+.isle-label,#decorate{font-size:clamp(18px,min(5.6cqw,3.2cqh),32px);padding:.23em 1em .23em .6em;color:#ae265b;gap:.25em}
+.isle-label{align-self:start}
+.isle-label svg,#decorate svg{width:1.9em;rotate:-8deg}
+#album:active .isle-label,#stage:active span,.actions button:active,.tile:active{scale:.95;box-shadow:none}
+.scene{display:block;position:relative;container-type:size;width:100%;height:100%;isolation:isolate}
+.island{position:absolute;inset:0;width:100%;height:100%}
+.parasol{position:absolute;width:min(21cqw,23cqh);left:8%;top:36%}
+.toy{display:block;position:absolute;left:var(--x);top:var(--y);translate:calc(-1 * var(--x)) calc(-1 * var(--y));width:min(21cqw,23cqh);aspect-ratio:1}
+.present{width:min(26cqw,27cqh)}
+.toy>svg{width:100%;filter:drop-shadow(0 3px 0 #21663738)}
+.cards{display:grid;width:min(100%,80dvh);grid-template-columns:repeat(3,1fr);gap:2.2cqw;align-self:end;height:92%}
+.tile{isolation:isolate;overflow:hidden;container-type:size;border-radius:min(6vmin,34px);border:clamp(3px,1vmin,6px) solid white;box-shadow:0 1.2vmin #11569a55;background:linear-gradient(145deg,#c5ffff,#75dfff);--accent:#1685fa}
+#D{background:linear-gradient(145deg,#ebff95,#7ef5a9);--accent:#02af80}
+#H{background:linear-gradient(135deg,#fff593,#ffcf55);--accent:#fb5c4f}
+.tile strong{position:absolute;top:10%;left:50%;translate:-50% 0;letter-spacing:-.055em;font-size:min(18.5cqw,13.3cqh);font-weight:950;white-space:nowrap;-webkit-text-stroke:.025em}
+.preview{position:absolute;left:3%;height:44%;width:94%;top:25%}
+.start,.badge{position:absolute;display:grid;place-items:center;border-radius:50%;aspect-ratio:1}
+.start{left:50%;bottom:5%;translate:-50% 0;height:19%;background:var(--accent);box-shadow:0 3px 0 #21226525}
+.start svg{width:100%}
+.badge{right:4%;bottom:6%;width:20%;background:#139e79;border:2px solid white}
+@media(orientation:landscape){
+  .menu{padding:1.5dvh 2%;grid-template-columns:59% 39%;column-gap:2%;grid-template-rows:26% 74%}
+  .menu header{max-width:100%;font-size:clamp(14px,min(2.3cqw,4.3cqh),29px)}
+  .menu .jar{height:14cqh}
+  #album{width:min(100%,108dvh);grid-template-rows:80% 20%}
+  .isle-label,#decorate{font-size:clamp(16px,min(3cqw,4.3cqh),30px)}
+  .cards{grid-area:1/2/3/3;grid-template-rows:repeat(3,1fr);grid-template-columns:1fr;gap:2.5cqh;height:94%;align-self:center}
+  .tile strong{top:19%;left:6%;translate:none;font-size:min(10cqw,24cqh)}
+  .preview{width:46%;left:52%;top:1%;height:98%}
+  .start{left:8%;bottom:12%;translate:none;height:min(15cqw,30cqh)}
+  .badge{left:26%;bottom:13%;width:min(11cqw,25cqh)}
+}
+
+/* The book folds away. Drag from a slot to retrieve a hidden friend. */
+.album{grid-template-rows:clamp(76px,12%,140px) 1fr clamp(208px,31%,355px);--hit:clamp(76px,12dvh,140px)}
+.album.closed{grid-template-rows:clamp(76px,12%,140px) 1fr}
+.album.closed #drawer{display:none}
+.album header{max-width:900px}
+.album h1{color:#1f5397;text-shadow:0 .07em white}
+#book{width:var(--hit);height:var(--hit);display:grid;place-items:center}
+#book svg{width:64%;rotate:8deg;filter:drop-shadow(0 3px 0 #167bcc52)}
+.album .scene{width:min(100%,86dvh)}
+.album .toy{width:clamp(76px,min(24cqw,23cqh),175px);cursor:grab}
+.album .present{width:clamp(80px,min(27cqw,26cqh),200px)}
+.toy.moving,.toy.dancing{z-index:1}
+.toy.moving{cursor:grabbing;z-index:2}
+.toy.moving svg{scale:1.09;filter:drop-shadow(0 10px 4px #18519b55)}
+.toy b{display:none;position:absolute;right:0;top:0;border-radius:50%;width:1.65em;line-height:1.65;background:white;font-size:clamp(21px,6vmin,36px);color:#ee3067;box-shadow:0 .1em #d8669744}
+.toy.dancing b{display:block}
+#drawer{width:min(97%,80dvh);display:grid;grid-template-rows:max(76px,24%) 1fr;background:#f5fcff;border-radius:7vmin 7vmin 0 0;box-shadow:0 -5px #fff8;padding:0 3% 1.4dvh}
+.tabs{display:flex;align-items:center;justify-content:center;gap:4%}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:.28em;min-width:max(76px,38%);height:max(76px,86%);padding:0 .7em;font-size:clamp(17px,4.6vmin,30px);color:#286595;isolation:isolate}
+.tabs button[aria-pressed=true]{color:#a51a57}
+/* Keep the rounded highlight inside a rectangular touch target. */
+.tabs button[aria-pressed=true]::before{content:'';position:absolute;inset:0;max-height:3em;margin:auto;background:#ffdbea;border-radius:2em;z-index:-1}
+.tabs button svg{width:1.65em}
+.pages{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1dvh 2vmin}
+.sticker{display:grid;place-items:center;container-type:size;background:linear-gradient(150deg,#fff9d0,#ffe0a0);border-radius:min(5vmin,28px)}
+.sticker:nth-child(2),.sticker:nth-child(6){background:linear-gradient(150deg,#ffeefa,#ffc9de)}
+.sticker:nth-child(3),.sticker:nth-child(4){background:linear-gradient(150deg,#e7fff7,#98f2e2)}
+.sticker>svg{width:min(89cqw,91cqh)}
+.sticker.locked{background:#dbeffa}
+/* Below 798px the drawer cannot fit three 76px rows plus its gaps.
+   Put the tabs beside the stickers without taking space from the island. */
+@media(orientation:portrait) and (max-height:797px){
+  #drawer{width:clamp(320px,80dvh,100%);padding-inline:1%;grid-template:1fr / max(76px,24%) 1fr;column-gap:1%}
+  .tabs{flex-direction:column;gap:1dvh}
+  .tabs button{flex:1;width:100%;flex-direction:column;padding:0;font-size:min(4.6vw,18px)}
+  .tabs button[aria-pressed=true]::before{max-height:none;border-radius:5vmin}
+  .pages{column-gap:1%}
+}
+@media(orientation:landscape){
+  .album,.album.closed{grid-template-columns:1fr 34%;grid-template-rows:clamp(76px,17%,128px) 1fr;--hit:clamp(76px,17dvh,128px)}
+  .album.closed{grid-template-columns:1fr}
+  .album .scene{width:min(100%,167dvh)}
+  #drawer{grid-area:1/2/3/3;align-self:center;height:clamp(95%,318px,100%);width:96%;grid-template-rows:max(76px,17%) 1fr;border-radius:6vmin;padding:0 4% 2dvh}
+  .tabs{gap:1%}
+  .tabs button{font-size:min(2.2vw,4.6dvh);padding:0 .4em}
+  .pages{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
+}
+@media(orientation:landscape) and (max-width:520px){
+  #drawer{grid-template-rows:152px 1fr}
+  .tabs{flex-direction:column;gap:0}
+  .tabs button{width:100%;font-size:3vw}
+}
+
+/* A short sticker flight ends in the book. The big prize settles into
+   an interactive screen so there is no time limit on choosing a game. */
+.pocket{width:var(--hit);height:var(--hit);display:grid;place-items:center}
+.pocket svg{width:58%}
+.bonus .result{animation:none}
+.bonus .flight{display:grid;place-items:center;padding-bottom:13dvh;z-index:4;pointer-events:none}
+.bonus #next{width:37vmin;height:auto;pointer-events:auto;gap:1.6vmin}
+.bonus #portrait{width:100%}
+.bonus #next svg{background:white;width:100%;padding:2vmin;box-shadow:0 1.3vmin #285c993d}
+.bonus strong,.gift strong,.headline b{white-space:nowrap;background:white;color:#ab265d;border-radius:2em;padding:.28em .87em;box-shadow:0 .2em #4b478b21;font-size:clamp(19px,5.6vmin,36px)}
+.prize{display:grid;place-items:center;background:radial-gradient(ellipse at center,#fffbc2 8%,#fee0a0 34%,#ffabb0 64%,#ff86ab)}
+.prize .shore{display:none}
+.prize .sky{opacity:.5}
+.prize #home{position:absolute;top:0;left:0;z-index:1;width:clamp(76px,21vmin,116px);height:clamp(76px,21vmin,116px)}
+.prize #home svg{width:69%}
+.gift{display:grid;width:100%;height:89%;grid-template-rows:22% 46% 10% 22%;justify-items:center;align-items:center}
+.headline{display:grid;justify-items:center;gap:1.7vmin;align-self:end}
+.headline b{font-size:clamp(17px,5vmin,30px)}
+.headline h1{font-size:min(10.5vmin,7dvh,74px);color:#a82762;-webkit-text-stroke:.2em white;paint-order:stroke fill;filter:drop-shadow(0 .09em #af3b6844)}
+.gift #portrait{position:relative;width:min(90vmin,46dvh);aspect-ratio:1}
+.gift #portrait:before{position:absolute;content:'';inset:7%;border-radius:50%;background:radial-gradient(#fff8c5,#fffabb99);box-shadow:0 0 10vmin 4vmin #fffef196}
+.gift #portrait svg{position:absolute;filter:drop-shadow(0 .9vmin 0 #973e5752)}
+.grand{width:76%;left:2%;top:10%}
+.guest{width:46%;bottom:4%;right:3%}
+.finish-star{width:30%;right:3%;top:7%;rotate:14deg}
+.actions{display:flex;align-items:center;gap:7vmin}
+#decorate{min-height:76px;font-size:clamp(18px,5.6vmin,32px)}
+#decorate::before{content:'';position:absolute;inset:0}
+.prize #next{width:clamp(76px,23vmin,140px);height:clamp(76px,23vmin,140px)}
+.prize #next svg{width:95%;outline:1.3vmin solid white}
+.rays,.confetti{position:absolute;pointer-events:none;z-index:-1}
+.rays{width:160vmax;aspect-ratio:1;background:repeating-conic-gradient(#fff4 0 10deg,transparent 10deg 25deg);mask:radial-gradient(closest-side,black,transparent)}
+.confetti{inset:0;overflow:hidden}
+.confetti i{position:absolute;top:-5%;width:2.2vmin;height:4.5vmin;border-radius:.75vmin;background:#36bfff}
+.confetti i:nth-child(3n){background:#F53E80}
+.confetti i:nth-child(3n+1){background:#fff053}
+@media(orientation:landscape){
+  .bonus .flight{grid-area:1/2/4/3;padding:0}
+  .bonus #home,.bonus .pocket{width:50%;height:29dvh}
+  .bonus #home svg,.bonus .pocket svg{max-width:17dvh}
+  .gift{grid-template-columns:51% 49%;grid-template-rows:37% 23% 40%;width:92%}
+  .gift #portrait{grid-area:1/1/4/2;width:min(43vw,73dvh)}
+  .headline h1{font-size:min(5.5vw,9dvh,70px)}
+}
+/* In a narrow landscape window leave room for the adjacent play button. */
+@media(orientation:landscape) and (max-aspect-ratio:4/3) and (max-width:720px){
+  .actions{gap:1.5vmin}
+  #decorate{flex-direction:column;min-width:76px;padding:.2em .5em;font-size:clamp(16px,4vmin,22px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .rays{animation:shine 5.5s linear forwards}
+  .confetti i{animation:shower 2.75s ease-in 2}
+  .grand{animation:unwrap .8s ease-out both}
+  .guest{animation:unwrap .8s .45s ease-out both,dance .8s 1.4s 5}
+  .finish-star{animation:unwrap .8s .95s ease-out both,twinkle .65s 1.75s alternate 5}
+  .prize.settled .confetti,.prize.settled .rays{display:none}
+  @keyframes shine{to{rotate:70deg}}
+  @keyframes shower{to{transform:translate(2vmin,112dvh) rotate(510deg)}}
+  @keyframes unwrap{from{scale:.05;rotate:-15deg;opacity:0}62%{scale:1.1;rotate:6deg;opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){.logo,.rays,.confetti{animation:none}.confetti{display:none}}

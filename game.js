@@ -5,7 +5,7 @@ const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기'};
 const key='sparkle-island.3';
 const milestones=[3,6,10];
 const friendNames=['별이','삐약이','물범이','해님','야옹이','문어'];
-const initial=()=>({stage:0,clears:0,levels:[0,1].map(()=>({count:0,won:[],best:0,deck:[],starts:[],last:null}))});
+const initial=()=>({stage:0,clears:0,places:{},levels:[0,1].map(()=>({count:0,won:[],best:0,deck:[],starts:[],last:null}))});
 function load(){
   try{
     const s=JSON.parse(localStorage.getItem(key));
@@ -22,6 +22,7 @@ function load(){
       });
       const completed=s.levels.filter(l=>l.best===10).length;
       s.clears=Math.max(completed,Number.isSafeInteger(s.clears)?s.clears:0);
+      s.places=restorePlaces(s.places);
       return s
     }
   }catch{}
@@ -67,24 +68,22 @@ function menu(){
   clear();
   const stage=save.stage,swap=save.levels[0].best===10;
   const label=numbers.ranges[stage].join('~');
-  const friends=friendNames.map((_,id)=>id).filter(collected);
   main.className='menu';
-  main.innerHTML=art.scenery('menu')+`<header>${art.title()}</header>
+  main.innerHTML=art.scenery('menu')+`<header>
+    ${jar()}${art.title()}
+    ${swap?`<button id="stage" aria-label="숫자 바꾸기 ${label}"><span>${label} ${art.icon('switch')}</span></button>`:`<b class="range"><span>${label}</span></b>`}
+    </header>
+    <button id="album" aria-label="나의 섬">
+      ${scene(false)}
+      <span class="isle-label">${art.icon('album')}나의 섬</span>
+    </button>
     <section class="cards">${Object.entries(titles).map(([id,title])=>`
     <button id="${id}" class="tile" aria-label="${title}${level().won.includes(id)?' 완료':''}">
       ${art.preview(id,numbers.ranges[stage][0])}
       <strong>${title}</strong>
       <span class="start">${art.icon('play')}</span>
       ${level().won.includes(id)?art.icon('check','badge'):''}
-    </button>`).join('')}</section>
-    <footer>
-      <div class="scene">${art.island(save.clears)}
-        <div class="friends">${friends.map(id=>art.icon(id)).join('')}</div>
-      </div>
-      ${jar()}
-      ${swap?`<button id="stage" aria-label="숫자 바꾸기 ${label}"><span>${label} ${art.icon('switch')}</span></button>`:`<b class="range"><span>${label}</span></b>`}
-      <button id="album" aria-label="친구 앨범 ${friends.length}명">${art.icon('album')}<span>친구 앨범</span></button>
-    </footer>`;
+    </button>`).join('')}</section>`;
   bind('album',album);
   for(const mode of 'CDH'){
     bind(mode,()=>begin(mode,true));
@@ -92,41 +91,6 @@ function menu(){
     by(mode).addEventListener('pointerdown',()=>sound.preload(mode))
   }
   if(swap)bind('stage',()=>{save.stage=1-stage;store();menu();sound.fx('pop')})
-}
-function album(){
-  clear();
-  main.className='album';
-  main.innerHTML=art.scenery('menu')+`<header>
-      <button id="home" aria-label="앨범 닫기">${art.icon('home')}</button>
-      <h1>${art.icon('album')}친구 앨범</h1>
-    </header>
-    <section class="pages">${friendNames.map((name,id)=>{
-      const picture=art.icon(id);
-      if(!collected(id))return `<div class="sticker locked" aria-label="아직 만나지 못한 친구">${picture}</div>`;
-      return `<button id="friend${id}" class="sticker" aria-label="${name} 숫자 놀이">
-        ${picture}<span>${name} ${art.icon('listen')}</span><b></b></button>`
-    }).join('')}</section>`;
-  bind('home',menu);
-  let dancing,finish;
-  friendNames.forEach((_,id)=>{
-    if(!collected(id))return;
-    const b=by('friend'+id);
-    const range=numbers.range(Math.floor(id/3));
-    let index=milestones[id%3]-1;
-    bind(b.id,()=>{
-      clearTimeout(finish);
-      if(dancing===b){
-        for(const a of b.querySelector('svg').getAnimations())a.currentTime=0
-      }else dancing?.classList.remove('dancing');
-      const n=range[index];
-      index=(index+1)%range.length;
-      b.querySelector('b').textContent=n;
-      dancing=b;
-      b.classList.add('dancing');
-      sound.say('n'+n);
-      finish=after(()=>b.classList.remove('dancing'),1350)
-    })
-  })
 }
 function begin(mode,intro=false){
   clear();
@@ -151,15 +115,19 @@ function begin(mode,intro=false){
   bind('again',()=>{if(!round.won){bounce(by('again'));speak(false)}});
   if(mode==='C')bubbles();
   if(mode==='D')path();
-  if(mode==='H')orchard(intro);
   // Later paths wait for the first touch or an explicit replay.
-  if(mode!=='D'||intro)speak(intro)
+  if(mode!=='D'||intro)speak(intro);
+  if(mode==='H')orchard(intro)
 }
 function speak(intro){
   const {target,mode,values,step}=round;
   if(mode==='D'){
     // On entry, read the instruction. The first pad speaks on contact.
     round.voice=sound.say(intro?'D':'n'+values[Math.max(0,step-1)])
+  }else if(mode==='H'){
+    // Start with the number. The first flight follows actual playback, including
+    // the short pause between number and instruction, on both audio backends.
+    round.voice=intro?sound.say('n'+target,90,'H'):sound.say('n'+target)
   }else sound.say(...(intro?[mode]:[]),'n'+target)
 }
 function bounce(b){
@@ -194,8 +162,26 @@ function celebrate(mode){
   const actor=field.querySelector('.host,.guide,.rider');
   actor.innerHTML=art.cheer(mode);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // Fit the largest pose to the available space in either orientation. The
+  // bunny moves in its own SVG units, independently of the stationary basket.
+  const layout=round.layout;
+  round.layout=()=>{
+    layout?.();
+    const w=field.clientWidth,h=field.clientHeight;
+    const side=parseFloat(getComputedStyle(actor).width);
+    let peak=Math.min(.74*w,.68*h)/side;
+    if(mode==='D')peak=Math.min(.92*w,.92*h)/side;
+    if(mode==='H'){
+      const cart=by('cart'),unit=side/120;
+      actor.style.setProperty('--in',(w/2-cart.offsetLeft)/unit+'px');
+      actor.style.setProperty('--lift',(.42*h-by('rail').offsetTop-cart.offsetTop)/unit-46+'px');
+      peak=Math.min(.80*w/70,.63*h/85)/unit
+    }
+    actor.style.setProperty('--peak',peak)
+  };
+  round.layout();
   field.classList.add(cheers[mode]++%2?'encore':'cheer');
-  main.insertAdjacentHTML('beforeend',`<div class="sparkles" aria-hidden="true">${art.twinkle().repeat(6)}</div>`)
+  field.insertAdjacentHTML('beforeend',`<div class="sparkles" aria-hidden="true">${art.twinkle().repeat(6)}</div>`)
 }
 function win(b){
   if(round.won)return;
@@ -237,21 +223,6 @@ function win(b){
   }),1850);
   after(advance,mode==='D'?7500:5200)
 }
-function prize(mode,n,stage){
-  clear();
-  const end=n===10,id=stage*3+milestones.indexOf(n);
-  const name=friendNames[id];
-  main.className='prize';
-  main.innerHTML=art.scenery('menu')+`<section class="gift">
-    <h1>${end?(stage?'두 섬을 다 깼어!':'31~40 열렸어!'):name+'의 반짝 그림'}</h1>
-    <div id="portrait" aria-label="${name}">${art.portrait(id)}${end?art.icon('star','finish-star'):''}</div>
-    <b>${end?name+' · ':''}10개 중 ${n}개</b>
-    <div class="actions"><button id="home" aria-label="놀이 바꾸기">${art.icon('home')}</button>
-    <button id="next" aria-label="계속 놀기">${art.icon('play')}</button></div></section>`;
-  bind('home',menu);bind('next',()=>begin(mode));
-  sound.say(end?(stage?'done':'next'):'gift')
-}
-
 function pieces(type){
   return round.values.map((n,i)=>`<button class="piece pos${round.order[i]}" id="p${i}" aria-label="${n}">
     <span>${art.icon(type)}<b>${n}</b></span></button>`).join('')
@@ -385,31 +356,18 @@ function orchard(intro){
   const rail=by('rail'),cart=by('cart');
   const targetIndex=round.values.indexOf(round.target);
   const others=numbers.mix([0,1,2]),lane=others.pop(),start=others[0];
-  // H from voice/fix10.tsv, n20..n40 from voice/fix10d.tsv.
-  const introSeconds=2.246;
-  const numberSeconds=[.583,.691,.680,.738,.735,.648,.636,.644,.594,.618,.617,
-    .757,.772,.753,.832,.726,.731,.737,.675,.724,.501];
   const fallSeconds=5,catchStart=.92,catchEnd=1.055,reset=1.10,entry=-.05;
-  // Leave a second after the word. Give three-syllable targets at least
-  // 4.05 s of flight, and keep the media player's startup allowance offline.
-  const spoken=numberSeconds[round.target-20];
-  const goalTime=sound.usesBuffers()
-    ? Math.max(round.target%10 ? 4.05 : 0, introSeconds+spoken+1.01)
-    : Math.max(4.483, introSeconds+.07+Math.max(...numberSeconds)+1);
-  // Keep the other apples in the same arrival range as the faster target.
-  const heights=intro?numbers.mix([.05,.085]):numbers.mix([.19,.225,.26]);
-  if(intro)field.classList.add('launch');
+  const heights=numbers.mix([.19,.225,.26]);
   const fruits=round.values.map((n,i)=>({
     n,el:by('fruit'+i),lane:i===targetIndex?lane:others.pop(),
-    t:intro&&i===targetIndex?catchStart-goalTime/fallSeconds:heights.pop(),hitAt:null
+    t:heights.pop()-(intro ? .05 : 0),hitAt:null
   }));
-  let width,fieldHeight,base,launch,side,basket=(start+.5)/3,played=false;
+  let width,fieldHeight,base,side,basket=(start+.5)/3,played=false;
   function layout(){
     width=field.clientWidth;
     side=fruits[0].el.offsetWidth;
-    launch=parseFloat(getComputedStyle(field).paddingTop);
     fieldHeight=field.getBoundingClientRect().height;
-    base=fieldHeight-launch-cart.offsetHeight*.38-rail.offsetHeight*.06;
+    base=fieldHeight-cart.offsetHeight*.38-rail.offsetHeight*.06;
     cart.style.left=(basket*100)+'%';
     rail.setAttribute('aria-valuenow',String(Math.round(basket*3+.5)));
     draw()
@@ -418,7 +376,7 @@ function orchard(intro){
     for(const f of fruits){
       // The flight clock keeps running, but a deflected apple leaves from contact.
       const t=f.hitAt??f.t;
-      const y=launch+t*base;
+      const y=t*base;
       const room=fieldHeight-y;
       f.el.style.transform=`translate(${(f.lane+.5)*width/3-side/2}px,${y-side/2}px)`;
       f.el.style.opacity=Math.max(0,Math.min(1,(t-entry)*9,(reset-t)*10));
@@ -448,11 +406,24 @@ function orchard(intro){
   rail.onkeydown=e=>{
     if(!round.won&&['ArrowLeft','ArrowRight'].includes(e.key))slide(basket+(e.key==='ArrowLeft'?-1:1)/3)
   };
-  let previous=performance.now();
+  let previous=performance.now(),slow=intro,elapsed=0;
+  if(intro){
+    round.voice.then(()=>slow=false);
+    // Allow the 4.2 s loading timeout plus one full playback on the fallback
+    // player. Clip lengths come from voice/fix10.tsv and voice/fix10d.tsv.
+    const numberSeconds=[.583,.691,.680,.738,.735,.648,.636,.644,.594,.618,.617,
+      .757,.772,.753,.832,.726,.731,.737,.675,.724,.501];
+    const expected=numberSeconds[round.target-20]+.09+2.246;
+    after(()=>slow=false,4200+expected*1000+500)
+  }
   frame=requestAnimationFrame(tick);
   function tick(t){
     const delta=Math.min(.08,Math.max(0,(t-previous)/1000));previous=t;
-    for(const f of fruits)f.t+=delta/fallSeconds;
+    // During a typical 3 s introduction, travel ~.18 of the field. The
+    // remaining 2.65–3 s then match the time after a later number is spoken.
+    elapsed+=delta;
+    const speed=slow ? (elapsed<3.2 ? .30 : .03) : 1;
+    for(const f of fruits)f.t+=delta/fallSeconds*speed;
     for(const f of fruits){
       if(f.hitAt===null&&f.t>=catchStart&&f.t<=catchEnd&&played&&Math.abs(basket-(f.lane+.5)/3)<.162){
         f.hitAt=f.t;
@@ -469,10 +440,7 @@ function orchard(intro){
         if(f.n===round.target)sound.say('n'+round.target)
       }
     }
-    // Once all three apples are inside the field, retire the masked entry area.
-    if(launch&&fruits.every(f=>f.t>.25)){
-      field.classList.remove('launch');layout()
-    }else draw();
+    draw();
     frame=requestAnimationFrame(tick)
   }
 }
