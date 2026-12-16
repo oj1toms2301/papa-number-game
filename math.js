@@ -29,6 +29,20 @@ const numbers = (() => {
     return s.lastStart
   }
   function question(s,mode){
+    if(mode==='N'){
+      const target=ranges[s.stage][1];
+      return {target,values:Array.from({length:11},(_,i)=>target-10+i)}
+    }
+    if(mode==='Q'){
+      // Keep the original listening/fruit deck intact. Zero singles need no tap.
+      const pool=range(s.stage).filter(n=>n%10);
+      if(!Array.isArray(s.singles)||!s.singles.length||!s.singles.every(n=>pool.includes(n))){
+        s.singles=mix(pool);
+        if(s.singles.at(-1)===s.lastSingle)s.singles.reverse()
+      }
+      const target=s.lastSingle=s.singles.pop();
+      return {target,values:[target-target%10]}
+    }
     if(mode==='D'){
       const n=drawStart(s);
       const values=Array.from({length:pathLength},(_,i)=>n+i);

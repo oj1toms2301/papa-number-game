@@ -1,0 +1,125 @@
+'use strict';
+
+// Only the first number cuts off the introduction. Further taps queue behind it.
+// A replay, leaving the game or hiding the page cancels any pending numbers.
+function readCount(n){
+  const game=round, queue=game.queue??={};
+  const play=()=>{
+    if(round===game&&game.queue===queue&&!document.hidden)return sound.say('n'+n)
+  };
+  game.counting=game.counting?game.counting.then(play):play()
+}
+async function countPraise(game,cheer){
+  let last;
+  do{
+    last=game.counting;
+    await last
+  }while(round===game&&game.counting!==last);
+  if(round===game&&!document.hidden)return sound.praise(last,cheer)
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&round?.counting)round.queue=null
+});
+
+function numberRoad(){
+  const field=by('field');
+  round.left=0;
+  field.innerHTML=`
+    <div class="throw">
+      <button id="die" aria-label="주사위 굴리기"><span></span></button>
+      <b id="moves" aria-live="polite"></b>
+    </div>
+    <div class="road">${round.values.map(n=>
+      `<button class="road-step" aria-label="${n}"><span>${n}</span></button>`).join('')}
+      ${art.icon('bunny','token')}
+    </div>${art.icon('bunny','host')}`;
+  const cells=[...field.querySelectorAll('.road-step')];
+  const token=field.querySelector('.token'),die=by('die'),face=die.firstElementChild;
+  const moves=by('moves'),title=by('prompt').querySelector('h1');
+  function position(){
+    const b=cells[round.step];
+    token.style.left=b.offsetLeft+b.offsetWidth/2+'px';
+    token.style.top=b.offsetTop+b.offsetHeight/2+'px'
+  }
+  round.layout=position;
+  function draw(){
+    const {left,step,roll}=round;
+    title.textContent=left?'한 칸씩 톡!':'주사위를 톡!';
+    moves.textContent=left?left+'칸 남았어':step?'한 번 더!':'';
+    die.setAttribute('aria-disabled',String(!!left));
+    die.classList.toggle('ready',!left);
+    face.dataset.dots=roll||1;
+    face.innerHTML='<i></i>'.repeat(roll||1);
+    [...face.children].forEach((dot,i)=>dot.classList.toggle('used',i<roll-left));
+    cells.forEach((b,i)=>{
+      b.classList.toggle('past',i<step);
+      b.classList.toggle('here',i===step);
+      b.classList.toggle('ahead',!!left&&i===step+1);
+      b.setAttribute('aria-current',i===step?'step':'false')
+    });
+    position()
+  }
+  function guide(){
+    sound.fx('soft');
+    const next=cells[round.step+1].firstElementChild;
+    next.animate([{filter:'none'},{filter:'brightness(1.2)',boxShadow:'inset 0 0 0 6px #ffbc19,0 0 18px #fff177'},{filter:'none'}],{duration:610});
+    if(!round.left)bounce(face)
+  }
+  die.onclick=()=>{
+    if(round.won)return;
+    if(round.left)return guide();
+    // On the last two spaces, roll only a distance the rabbit can travel.
+    const remaining=cells.length-1-round.step;
+    round.left=round.roll=1+Math.floor(Math.random()*Math.min(3,remaining));
+    sound.fx('pop');draw();bounce(face)
+  };
+  cells.forEach((b,i)=>{
+    b.onclick=()=>{
+      if(round.won)return;
+      if(!round.left||i!==round.step+1)return guide();
+      round.step++;round.left--;
+      draw();
+      readCount(round.values[i]);
+      if(i===cells.length-1)return win(b);
+      sound.fx('hop',round.roll-round.left-1)
+    }
+  });
+  draw()
+}
+
+function pearlShell(){
+  const {target}=round,base=target-target%10;
+  by('prompt').innerHTML=`<h1 class="goal-shell" aria-label="진주 ${target}개">
+    ${art.icon('shell')}<b>${target}</b>${art.icon('whale','sea-friend')}</h1>`;
+  const field=by('field');
+  field.innerHTML=`
+    <div class="bundles">${Array.from({length:base/10},()=>
+      `<div class="bundle" aria-label="진주 10개">${'<i></i>'.repeat(10)}</div>`).join('')}</div>
+    <b id="total" aria-live="polite">${base}</b>
+    <div class="singles">${Array.from({length:10},(_,i)=>
+      `<button class="single" aria-pressed="false" aria-label="진주 ${i+1}"><i></i></button>`).join('')}</div>
+    ${art.icon('whale','host')}`;
+  field.querySelectorAll('.single').forEach(b=>{
+    let spill;
+    b.onclick=()=>{
+      const on=b.getAttribute('aria-pressed')==='true';
+      if(round.won){
+        if(on)return;
+        // Keep the winning arrangement and score while the excess pearl pops out.
+        clearTimeout(spill);
+        b.classList.add('spill');
+        spill=after(()=>b.classList.remove('spill'),480);
+        sound.fx('soft');
+        readCount(target);
+        return
+      }
+      b.setAttribute('aria-pressed',String(!on));
+      round.step+=on?-1:1;
+      const current=base+round.step;
+      by('total').textContent=current;
+      readCount(current);
+      if(current===target)return win(b);
+      sound.fx(on?'drop':'pop')
+    }
+  })
+}

@@ -179,8 +179,13 @@ const art=(()=>{
     p('M20 79C-6 -6 127 -5 100 79C126 103 98 115 88 96Q76 119 61 98Q45 121 34 97C16 117 -4 89 20 79','#b38bfb','#7550d9')+
       smile(60,57,1.15)+shine
   ];
+  const shell=p('M59 107C45 104 9 84 5 62Q1 45 15 42Q11 23 31 24Q37 8 52 15Q61 4 72 16Q88 11 93 29Q110 29 108 47Q123 57 109 74Q91 96 59 107Z','url(#shell-pink)','#af4697',3)+
+    p('M15 43Q29 53 53 96M31 25L56 94M52 16L59 89M72 17L63 89M93 30L67 93M108 47L70 96','none','#fff4f8',3)+
+    p('M8 80Q60 65 112 80Q111 108 60 111Q9 109 8 80Z','url(#shell-pink)','#af4697',3)+
+    oval(60,81,51,12,'#c14595')+oval(60,83,44,8,'#ffadce')+
+    dot(60,61,33,'url(#glass)')+dot(47,47,7)+spark(86,38,7);
   function install(){
-    const defs={whale:whale(),frog:frog(),bunny:bunny(),basket,pad,apple,bubble,cloud,flower,star,...icons,...gifts,...prize};
+    const defs={whale:whale(),frog:frog(),bunny:bunny(),shell,basket,pad,apple,bubble,cloud,flower,star,...icons,...gifts,...prize};
     document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       ${grad('sand','#ffed8a','#ffdf64','#ffc35b')}
       ${grad('meadow','#ecff84','#b6f75a','#77e456')}
@@ -190,6 +195,7 @@ const art=(()=>{
       ${grad('soap','#48deff','#94ffff','#efabfd','#c087ff')}
       ${grad('gold','#fff775','#ffdd23','#ffac28')}
       ${grad('glass','#fcffff','#a9eeff','#f7ffff')}
+      ${grad('shell-pink','#fff6cc','#ff9cbe','#ff70b6')}
       ${grad('facet','#fffbc4','white','white','white','#b8faff')}
       <linearGradient id="nacre" x2="1" y2=".2">
         <stop stop-color="#e3ffff" stop-opacity=".12"/><stop offset=".22" stop-color="#fff" stop-opacity=".74"/>
@@ -244,7 +250,13 @@ const art=(()=>{
       g('',use('frog',43,5,.90),'hop')+use('flower',131,110,.93)+use('flower',145,91,.55);
     if(mode==='H')v=use('cloud',55,19,1.3)+p('M-1024 113H-176C-112 113 -80 152 -35.08 127.72Q51.8 80.2 211 105V280H-1024Z','#bce952')+use('bunny',60,0,.79)+
       g('',use('apple',0,12,.57)+num(34,55,start+5,'white'),'float')+use('basket',41,14,1.02)+oval(74,82,9,6,'white')+oval(128,82,9,6,'white');
-    const [x,y]={C:[30,124],D:[31,29],H:[29,123]}[mode];
+    if(mode==='N'){
+      const first=start===20?20:30;
+      v=g('',use('bunny',49,0,.9),'hop')+[0,1,2].map(i=>
+        at(i*54,88,1,'<rect width="51" height="46" rx="12" fill="'+(i===1?'#ffdf5d':'white')+'"/>'+num(25,33,first+i))).join('')
+    }
+    if(mode==='Q')v=g('',use('whale',52,-4,.92),'bob')+use('shell',0,34,.91)+spark(125,105,9);
+    const [x,y]={C:[30,124],D:[31,29],H:[29,123],N:[24,59],Q:[36,30]}[mode];
     return svg(v+spark(x,y,5)+dot(x+7,y-5,1.25),'0 0 162 140','preview')
   }
   function scenery(mode){
@@ -258,14 +270,15 @@ const art=(()=>{
       use('flower',49,101,.66)+use('flower',70,112,.4)+use('flower',341,86,.7);
     const pond=p('M-9 98Q22 107 45 95M13 112Q39 114 54 104M330 69Q356 83 397 71M345 85Q366 94 390 87','none','#9bf8ed',3)+
       use('flower',360,64,.75)+use('flower',11,89,.58);
-    return svg(sky,'0 0 390 192','sky')+svg(mode==='H'?hills:mode==='D'?pond:waves,'0 0 390 160','shore').replace('<svg ','<svg preserveAspectRatio="none" ')+
+    return svg(sky,'0 0 390 192','sky')+svg(mode==='H'||mode==='N'?hills:mode==='D'?pond:waves,'0 0 390 160','shore').replace('<svg ','<svg preserveAspectRatio="none" ')+
       (mode==='menu'?'':[[9,26],[91,mode==='C'?56:41]].map(([x,y],i)=>
         `<i class="sky-light" style="left:${x}%;top:${y}%;animation-delay:-${i*1.8}s">${svg(spark(6,6,i?4:5,mode==='H'?'#ffbf4b':'white'),'0 0 12 12')}</i>`).join(''))
   }
   const rider=()=>svg(use('bunny',31,3,.54)+use('basket',0,-4,1)+oval(36,64,8,5,'white')+oval(84,64,8,5,'white'),'0 0 120 112','rider');
   // Only the playing character changes. Previews keep using the shared artwork.
   function cheer(mode){
-    if(mode==='C')return whale(true);
+    if(mode==='C'||mode==='Q')return whale(true);
+    if(mode==='N')return bunny(true);
     if(mode==='D')return frog(true);
     const paw=p('M0 0C-21 -14 -21 8 -6 11Q1 12 3 7','white','#ab5980',1.8);
     const arms=at(44,63,1,paw)+g('translate(76 63) scale(-1 1)',paw);

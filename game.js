@@ -1,7 +1,7 @@
 'use strict';
 const main=document.querySelector('main');
 const by=id=>document.getElementById(id);
-const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기'};
+const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기',N:'숫자길',Q:'진주 만들기'};
 const key='sparkle-island.3';
 const milestones=[3,6,10];
 const friendNames=['별이','삐약이','물범이','해님','야옹이','문어'];
@@ -91,7 +91,7 @@ function menu(){
       ${level().won.includes(id)?art.icon('check','badge'):''}
     </button>`).join('')}</section>`;
   bind('album',album);
-  for(const mode of 'CDH'){
+  for(const mode of Object.keys(titles)){
     bind(mode,()=>begin(mode,true));
     // The global gesture handler has opened Web Audio before this button runs.
     by(mode).addEventListener('pointerdown',()=>sound.preload(mode))
@@ -115,7 +115,7 @@ function begin(mode,intro=false){
     }
   }
   sound.preload(...Array.from(warm,n=>'n'+n),'count','gift',save.stage?'done':'next');
-  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!'}[mode];
+  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!',N:'주사위를 톡!',Q:'진주 만들기'}[mode];
   main.className='playing '+mode;
   main.innerHTML=art.scenery(mode)+`
     <header><button id="home" aria-label="놀이 바꾸기">${art.icon('home')}</button>
@@ -127,13 +127,19 @@ function begin(mode,intro=false){
   bind('again',()=>{if(!round.won){bounce(by('again'));speak(false)}});
   if(mode==='C')bubbles();
   if(mode==='D')path();
+  if(mode==='N')numberRoad();
+  if(mode==='Q')pearlShell();
   // Later paths wait for the first touch or an explicit replay.
   if(mode!=='D'||intro)speak(intro);
   if(mode==='H')orchard(intro)
 }
 function speak(intro){
   const {target,mode,values,step}=round;
-  if(mode==='D'){
+  if(mode==='N'||mode==='Q'){
+    round.queue=null;round.counting=null;
+    if(mode==='N')sound.say(...(intro||!step?['N']:[]),'n'+values[step]);
+    else sound.say('n'+target,...(intro?[120,'Q']:[]),...(step?[]:[200,'n'+values[0]]))
+  }else if(mode==='D'){
     // On entry, read the instruction. The first pad speaks on contact.
     round.voice=sound.say(step?'n'+values[step-1]:'D')
   }else if(mode==='H'){
@@ -168,7 +174,7 @@ function help(b,n){
   }else sound.say('n'+round.target)
 }
 let praiseIndex=0;
-const cheers={C:0,D:0,H:0};
+const cheers={C:0,D:0,H:0,N:0,Q:0};
 function celebrate(mode){
   const field=by('field');
   const actor=field.querySelector('.host,.guide,.rider');
@@ -182,6 +188,12 @@ function celebrate(mode){
     const w=field.clientWidth,h=field.clientHeight;
     const side=parseFloat(getComputedStyle(actor).width);
     let peak=Math.min(.74*w,.68*h)/side;
+    if(mode==='N')peak=1.08;
+    if(mode==='Q'){
+      const room=field.querySelector('.singles').offsetTop;
+      actor.style.top=room/2+'px';
+      peak=Math.min(.74*w,.85*room)/side
+    }
     if(mode==='D')peak=Math.min(.92*w,.92*h)/side;
     if(mode==='H'){
       const cart=by('cart'),unit=side/120;
@@ -199,8 +211,11 @@ function win(b){
   if(round.won)return;
   round.won=true;drag=null;
   const {mode,target}=round, l=level();
-  const finalVoice=mode==='D'?round.voice:sound.say('n'+target);
-  const praise=sound.praise(finalVoice,'cheer'+(1+praiseIndex++%3));
+  const finalVoice=round.counting??(mode==='D'?round.voice:sound.say('n'+target));
+  const cheer='cheer'+(1+praiseIndex++%3);
+  const played=round;
+  // A burst of taps can leave several spoken numbers ahead of the compliment.
+  const praise=round.counting?countPraise(played,cheer):sound.praise(finalVoice,cheer);
   l.count++;l.best=Math.max(l.count,l.best);l.last=target;
   if(!l.won.includes(mode))l.won.push(mode);
   const n=l.count,stage=save.stage;
@@ -219,7 +234,6 @@ function win(b){
     prompt.insertAdjacentHTML('beforeend',result);
     after(()=>previous.forEach(el=>el.remove()),200)
   }else by('prompt').innerHTML=result;
-  const played=round;
   let advanced=false;
   const advance=()=>{
     if(round!==played||advanced)return;
@@ -230,10 +244,15 @@ function win(b){
   // Keep the original result time. A stalled compliment gets at most one extra second.
   after(()=>finalVoice.then(()=>{
     if(round!==played)return;
-    praise.then(advance);
-    after(advance,950)
+    if(played.counting){
+      // A tap on an extra pearl can add a replay even during the celebration.
+      praise.then(()=>played.counting).then(advance)
+    }else{
+      praise.then(advance);
+      after(advance,950)
+    }
   }),1850);
-  after(advance,mode==='D'?7500:5200)
+  after(advance,round.counting?12000:mode==='D'?7500:5200)
 }
 function pieces(type){
   return round.values.map((n,i)=>`<button class="piece pos${round.order[i]}" id="p${i}" aria-label="${n}">
