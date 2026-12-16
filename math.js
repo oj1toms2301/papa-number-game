@@ -14,27 +14,37 @@ const numbers = (() => {
     }
     return a
   }
-  function draw(s,path){
-    const key=path?'starts':'deck', stage=s.stage;
-    const offset=path?pathLength-1:0;
-    if(!s[key].length){
-      s[key]=mix(range(stage,offset));
-      if(s[key].at(-1)===s.last-offset)s[key].reverse()
+  // Only these paths can go past the range on the home screen.
+  const crossings=[[27,28],[29,37]];
+  function drawStart(s){
+    if(!s.starts.length){
+      // Five paths: one crossing in each outer pair and a plain middle.
+      const [a,b,c]=mix(range(s.stage,pathLength));
+      const [x,y]=mix([...crossings[s.stage]]);
+      const first=mix([a,x]);
+      if(first.at(-1)===(s.lastStart??s.last-(pathLength-1)))first.reverse();
+      s.starts=[...mix([c,y]),b,...first]
     }
-    return s[key].pop()
+    s.lastStart=s.starts.pop();
+    return s.lastStart
   }
   function question(s,mode){
-    const n=draw(s,mode==='D');
     if(mode==='D'){
+      const n=drawStart(s);
       const values=Array.from({length:pathLength},(_,i)=>n+i);
       return {target:values.at(-1),values}
     }
+    if(!s.deck.length){
+      s.deck=mix(range(s.stage));
+      if(s.deck.at(-1)===s.last)s.deck.reverse()
+    }
+    const n=s.deck.pop();
     const other=mix(range(s.stage).filter(x=>x!==n));
     return {target:n, values:mix([n,...other.slice(0,2)])}
   }
   function groups(n){
     return Array.from({length:Math.ceil(n/10)},(_,i)=>Math.min(n-i*10,10))
   }
-  return {ranges,range,mix,question,groups,pathLength}
+  return {ranges,range,mix,question,groups,pathLength,crossings}
 })();
 if(typeof module!=='undefined')module.exports=numbers;

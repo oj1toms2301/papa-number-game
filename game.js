@@ -12,11 +12,17 @@ function load(){
     if(s&&[0,1].includes(s.stage)&&s.levels?.length===2&&s.levels.every((l,i)=>
       [l.best,l.count].every(n=>Number.isInteger(n)&&n>=0&&n<=10)&&l.count<=l.best&&
       Array.isArray(l.won)&&l.won.every(m=>Object.hasOwn(titles,m))&&
-      ['starts','deck'].every(k=>Array.isArray(l[k])&&l[k].every(n=>numbers.range(i,k==='starts'?2:0).includes(n))))){
-      // Old three-pad games can still have 28 or 38 in the saved deck.
+      Array.isArray(l.deck)&&l.deck.every(n=>numbers.range(i).includes(n))&&
+      Array.isArray(l.starts)&&l.starts.every(n=>numbers.range(i,2).includes(n)||numbers.crossings[i].includes(n)))){
       s.levels.forEach((l,i)=>{
+        // Old queues could contain three-pad starts or a long run of plain paths.
+        // Keep the next playable path, then switch to the new five-path mix.
         const valid=numbers.range(i,numbers.pathLength-1);
-        l.starts=l.starts.filter(n=>valid.includes(n));
+        if(!Object.hasOwn(l,'lastStart')){
+          l.starts=l.starts.filter(n=>valid.includes(n)&&n+numbers.pathLength-1!==l.last).slice(-1)
+        }else{
+          l.starts=l.starts.filter(n=>valid.includes(n)||numbers.crossings[i].includes(n))
+        }
         // Only saves from before the island counter awarded a friend at nine.
         if(!Object.hasOwn(s,'clears')&&l.best===9)l.earlyFriend=true
       });
@@ -102,7 +108,13 @@ function begin(mode,intro=false){
   // Request this round first, then warm the rest of the island in the background.
   if(intro)sound.preload(mode);
   sound.preload(...(mode==='D'?q.values:[q.target,...q.values]).map(n=>'n'+n));
-  sound.preload(...numbers.range(save.stage).map(n=>'n'+n),'count','gift',save.stage?'done':'next');
+  const warm=new Set(numbers.range(save.stage));
+  if(mode==='D'){
+    for(const start of numbers.crossings[save.stage]){
+      for(let i=0;i<numbers.pathLength;i++)warm.add(start+i)
+    }
+  }
+  sound.preload(...Array.from(warm,n=>'n'+n),'count','gift',save.stage?'done':'next');
   const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!'}[mode];
   main.className='playing '+mode;
   main.innerHTML=art.scenery(mode)+`
@@ -123,7 +135,7 @@ function speak(intro){
   const {target,mode,values,step}=round;
   if(mode==='D'){
     // On entry, read the instruction. The first pad speaks on contact.
-    round.voice=sound.say(intro?'D':'n'+values[Math.max(0,step-1)])
+    round.voice=sound.say(step?'n'+values[step-1]:'D')
   }else if(mode==='H'){
     // Start with the number. The first flight follows actual playback, including
     // the short pause between number and instruction, on both audio backends.
@@ -150,9 +162,9 @@ function help(b,n){
     sound.say('n'+n,round.mistakes===2?'count':450,'n'+round.target);
     by('hint').innerHTML=groups(round.target)
   }else if(round.mode==='D'){
-    const k=Math.max(0,round.step-1);
-    round.voice=sound.say('n'+round.values[k]);
-    by('hint').innerHTML=groups(round.values[k])
+    const heard=round.step?round.values[round.step-1]:n;
+    round.voice=sound.say('n'+heard);
+    by('hint').innerHTML=groups(heard)
   }else sound.say('n'+round.target)
 }
 let praiseIndex=0;
@@ -258,8 +270,16 @@ function path(){
   function line(){
     const pts=round.values.slice(0,round.step).map((n,i)=>center(i).join(',')).join(' ');
     for(const id of ['border','solid','glitter'])by(id).setAttribute('points',pts);
-    const i=Math.max(0,round.step-1);
-    const [x,y]=center(i);
+    if(!round.step){
+      guide.classList.add('waiting');
+      guide.style.left=guide.style.top='';
+      lead.style.opacity=0;
+      return
+    }
+    // Read layout while the water position still applies. Then change both
+    // coordinates and the anchor together, without a layout read in between.
+    const [x,y]=center(round.step-1);
+    guide.classList.remove('waiting');
     guide.style.left=x+'px';guide.style.top=y+'px';
     // Aim at the field center from the final pad, including after rotation.
     if(round.step===round.values.length){
@@ -271,16 +291,23 @@ function path(){
     for(const [a,b] of Object.entries({x1:x,y1:y,x2:drag.x,y2:drag.y}))lead.setAttribute(a,b)
   }
   // Give the child a fresh thinking interval after each stroke.
-  let suggestion;
+  let suggestion,nod;
   function waitForHint(){
     clearTimeout(suggestion);
     field.querySelector('.demo')?.remove();
-    if(!round.won&&!drag)suggestion=after(suggest,8000)
+    if(round.step<round.values.length&&!drag)suggestion=after(suggest,round.step?8000:15000)
   }
   function suggest(){
     if(by('field')!==field||round.won)return;
-    if(!drag){
-      const i=Math.max(0,round.step-1);
+    clearTimeout(suggestion);
+    field.querySelector('.demo')?.remove();
+    if(!round.step){
+      const mark=document.createElement('i');
+      mark.className='glint demo start-cue';
+      by('p0').append(mark);
+      mark.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:1500}).finished.then(()=>mark.remove())
+    }else if(!drag){
+      const i=round.step-1;
       const [x,y]=center(i),[u,v]=center(i+1);
       const mark=document.createElement('i');
       mark.className='glint demo';field.append(mark);
@@ -296,12 +323,19 @@ function path(){
   round.layout=line;
   line();
   function step(i){
+    if(i===0)nod?.cancel();
     const b=by('p'+i);
-    // A replay or hint may already be reading the first pad.
     const name='n'+round.values[i];
     if(sound.current!==name)round.voice=sound.say(name);
     b.classList.add('linked');bounce(b);round.step++;
+    waitForHint();
+    guide.classList.toggle('landing',i===0);
     line();
+    if(i===0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const hop=guide.animate([{translate:'0 0',easing:'ease-out'},
+        {translate:'0 -40%',easing:'ease-in'},{translate:'0 0'}],{duration:380});
+      hop.onfinish=()=>guide.classList.remove('landing')
+    }
     if(round.step===round.values.length){win(b);lead.style.opacity=0;return}
     sound.fx('hop',i);
     by('hint').innerHTML=groups(round.values[i])
@@ -310,22 +344,32 @@ function path(){
     const r=field.getBoundingClientRect();
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
+  function miss(i){
+    help(by('p'+i),round.values[i]);
+    if(!round.step&&round.mistakes>=2&&!field.querySelector('.start-cue'))suggest()
+  }
   function grab(e,i){
     if(!e.isPrimary||round.won)return;
-    if(i!==Math.max(0,round.step-1)){help(by('p'+i),round.values[i]);return}
+    if(i!==Math.max(0,round.step-1)){miss(i);return}
     field.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,...point(e)};
-    waitForHint();
     if(!round.step)step(0);
-    else {sound.fx('hop',i);line()}
+    else {waitForHint();sound.fx('hop',i);line()}
   }
-  guide.onpointerdown=e=>grab(e,Math.max(0,round.step-1));
-  round.values.forEach((n,i)=>{
+  guide.onpointerdown=e=>{
+    if(round.step)return grab(e,round.step-1);
+    if(!e.isPrimary)return;
+    sound.fx('drop');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    nod?.cancel();
+    nod=guide.animate([{rotate:'0deg'},{rotate:'-8deg'},{rotate:'0deg'}],{duration:240,easing:'ease-in-out'})
+  };
+  round.values.forEach((_,i)=>{
     const b=by('p'+i);
     b.onpointerdown=e=>grab(e,i);
     b.onkeydown=e=>{
       if(['Enter',' '].includes(e.key)&&!round.won&&!e.repeat){
-        e.preventDefault();if(i===round.step)step(i);else help(b,n)
+        e.preventDefault();if(i===round.step)step(i);else miss(i)
       }
     }
   });
@@ -340,8 +384,10 @@ function path(){
     else if(hit>round.step&&drag.last!==hit)help(by('p'+hit),round.values[hit]);
     if(drag)drag.last=hit
   };
-  field.onlostpointercapture=()=>{
-    if(by('lead')!==lead)return;
+  field.onlostpointercapture=e=>{
+    // A tap on a wrong pad also releases implicit touch capture. Only a
+    // stroke captured by the field should reset the hint clock.
+    if(e.target!==field||by('lead')!==lead)return;
     drag=null;line();waitForHint()
   }
 }
