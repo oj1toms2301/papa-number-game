@@ -101,6 +101,7 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .D .piece{color:#074940;top:calc(var(--row1) - var(--side)/2);left:calc(25% - var(--side)/2);right:auto}
 .D .pos1,.D .pos3{left:calc(75% - var(--side)/2)}
 .D .pos2,.D .pos3{top:calc(var(--row2) - var(--side)/2)}
+.D .mistake svg{filter:hue-rotate(95deg)}
 .D .speaking,.D .start-pad{
   box-shadow:inset 0 0 0 7px #fff576,0 0 14px #fff;
   filter:brightness(1.13) drop-shadow(0 0 6px #ffcf35)

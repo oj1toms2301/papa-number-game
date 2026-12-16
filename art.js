@@ -47,6 +47,10 @@ const art=(()=>{
     p('M32 46Q14 14 25 14Q32 12 39 43M69 42Q69 11 78 12Q86 14 78 45','#ffafba')+
     smile(54,70,1.18,joy)+
     p('M77 47C50 30 65 21 79 37C102 27 101 55 80 44Z','#ff4887','#d63068',2)+dot(79,40,5,'#ffe04e');
+  const carrot=p('M69 47C51 11 73 4 78 31C89 -4 111 10 92 34C119 20 124 45 80 54Z','url(#leaf)','#208343',4)+
+    p('M14 100Q23 67 49 37C68 16 108 55 87 74Q58 98 22 108Q10 111 14 100Z','#ff8525','#be481b',4)+
+    p('M41 51L52 61M64 79L71 87M25 80L32 86','none','#dc501d',5)+
+    p('M55 42Q61 36 68 41','none','#ffdc80',6);
   const basket=p('M11 71L109 71L101 105Q99 114 91 114L29 114Q20 114 18 105Z','url(#gold)','#b35724',3)+
     p('M33 83L37 106M50 83L52 106M70 83L68 106M87 83L83 106','none','#ee871e',6)+
     p('M11 65H109C119 65 119 80 109 80H11C1 80 1 65 11 65','#ffda55','#ae5528',3)+
@@ -185,7 +189,7 @@ const art=(()=>{
     oval(60,81,51,12,'#c14595')+oval(60,83,44,8,'#ffadce')+
     dot(60,61,33,'url(#glass)')+dot(47,47,7)+spark(86,38,7);
   function install(){
-    const defs={whale:whale(),frog:frog(),bunny:bunny(),shell,basket,pad,apple,bubble,cloud,flower,star,...icons,...gifts,...prize};
+    const defs={whale:whale(),frog:frog(),bunny:bunny(),carrot,shell,basket,pad,apple,bubble,cloud,flower,star,...icons,...gifts,...prize};
     document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       ${grad('sand','#ffed8a','#ffdf64','#ffc35b')}
       ${grad('meadow','#ecff84','#b6f75a','#77e456')}
@@ -252,7 +256,7 @@ const art=(()=>{
       g('',use('apple',0,12,.57)+num(34,55,start+5,'white'),'float')+use('basket',41,14,1.02)+oval(74,82,9,6,'white')+oval(128,82,9,6,'white');
     if(mode==='N'){
       const first=start===20?20:30;
-      v=g('',use('bunny',49,0,.9),'hop')+[0,1,2].map(i=>
+      v=g('',use('bunny',4,4,.75),'hop')+use('carrot',85,11,.63)+[0,1,2].map(i=>
         at(i*54,88,1,'<rect width="51" height="46" rx="12" fill="'+(i===1?'#ffdf5d':'white')+'"/>'+num(25,33,first+i))).join('')
     }
     if(mode==='Q')v=g('',use('whale',52,-4,.92),'bob')+use('shell',0,34,.91)+spark(125,105,9);
@@ -278,7 +282,10 @@ const art=(()=>{
   // Only the playing character changes. Previews keep using the shared artwork.
   function cheer(mode){
     if(mode==='C'||mode==='Q')return whale(true);
-    if(mode==='N')return bunny(true);
+    if(mode==='N')return at(2,0,.94,bunny(true))+
+      use('carrot',31,44,.65,28)+
+      p('M31 94C21 88 19 105 29 106C39 107 40 99 31 94M72 94C82 86 89 100 80 105C71 109 65 101 72 94','white','#ab5980',2.5)+
+      spark(102,66,10,'#ffbd17')+spark(9,48,7,'#ffbd17');
     if(mode==='D')return frog(true);
     const paw=p('M0 0C-21 -14 -21 8 -6 11Q1 12 3 7','white','#ab5980',1.8);
     const arms=at(44,63,1,paw)+g('translate(76 63) scale(-1 1)',paw);

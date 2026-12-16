@@ -1,89 +1,120 @@
 'use strict';
 
-// Only the first number cuts off the introduction. Further taps queue behind it.
-// A replay, leaving the game or hiding the page cancels any pending numbers.
-function readCount(n){
-  const game=round, queue=game.queue??={};
-  const play=()=>{
-    if(round===game&&game.queue===queue&&!document.hidden)return sound.say('n'+n)
-  };
-  game.counting=game.counting?game.counting.then(play):play()
-}
-async function countPraise(game,cheer){
-  let last;
-  do{
-    last=game.counting;
-    await last;
-    if(round!==game||document.hidden)return;
-    // An extra tap can also arrive in the pause before the compliment.
-    if(game.counting===last)await sound.praise(last,cheer)
-  }while(round===game&&game.counting!==last);
-}
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&round?.counting)round.queue=null
-});
-
 function numberRoad(){
-  const field=by('field');
-  round.left=0;
-  field.innerHTML=`
-    <div class="throw">
-      <button id="die" aria-label="주사위 굴리기"><span></span></button>
-      <b id="moves" aria-live="polite"></b>
-    </div>
-    <div class="road">${round.values.map(n=>
-      `<button class="road-step" aria-label="${n}"><span>${n}</span></button>`).join('')}
-      ${art.icon('bunny','token')}
-    </div>${art.icon('bunny','host')}`;
-  const cells=[...field.querySelectorAll('.road-step')];
-  const token=field.querySelector('.token'),die=by('die'),face=die.firstElementChild;
-  const moves=by('moves'),title=by('prompt').querySelector('h1');
-  function position(){
-    const b=cells[round.step];
-    token.style.left=b.offsetLeft+b.offsetWidth/2+'px';
-    token.style.top=b.offsetTop+b.offsetHeight/2+'px'
+  const game=round,{start,target,values}=game;
+  const field=by('field'),first=values.indexOf(start),goal=values.indexOf(target);
+  by('prompt').innerHTML=`<button class="carrot-sign" aria-label="당근 ${target}">
+    ${art.icon('carrot')}<b>${target}</b></button>`;
+  field.innerHTML=`<div class="road">${values.map((n,i)=>
+    `<button class="road-step${i===goal?' goal-step':''}" aria-label="${n}${i===goal?' 당근':''}">
+      <span>${n}</span>${i===goal?art.icon('carrot','carrot'):''}
+    </button>`).join('')}</div>${art.icon('bunny','host')}`;
+  const road=field.querySelector('.road'),cells=[...road.children];
+  road.insertAdjacentHTML('beforeend',art.icon('bunny','token')+
+    `<svg class="tap-cue" viewBox="0 0 56 62" aria-hidden="true">
+       <circle cx="20" cy="14" r="12" stroke="white" stroke-width="4" fill="#ffa327"/>
+       <path d="M14 53 3 39Q0 32 7 33l8 5V14a5 5 0 0 1 10 0v14q4-7 10-1 6-5 10 2 8-2 8 6l-2 12-6 10H19Z"
+         fill="#fff7e4" stroke="#854b42" stroke-width="3" stroke-linejoin="round"/>
+     </svg>`);
+  const token=road.querySelector('.token'),hand=road.querySelector('.tap-cue');
+  let here=first,pending=0,reading=false,replay=false;
+  const sign=by('prompt').firstElementChild;
+  sign.onclick=()=>by('again').click();
+  let idle;
+  function remind(){
+    if(round!==game||here===goal)return;
+    hand.classList.add('large');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      hand.animate([{scale:1},{scale:1.45},{scale:1.26}],{duration:520})
   }
-  round.layout=position;
-  function draw(){
-    const {left,step,roll}=round;
-    title.textContent=left?'한 칸씩 톡!':'주사위를 톡!';
-    moves.textContent=left?left+'칸 남았어':step?'한 번 더!':'';
-    die.setAttribute('aria-disabled',String(!!left));
-    die.classList.toggle('ready',!left);
-    face.dataset.dots=roll||1;
-    face.innerHTML='<i></i>'.repeat(roll||1);
-    [...face.children].forEach((dot,i)=>dot.classList.toggle('used',i<roll-left));
-    cells.forEach((b,i)=>{
-      b.classList.toggle('past',i<step);
-      b.classList.toggle('here',i===step);
-      b.classList.toggle('ahead',!!left&&i===step+1);
-      b.setAttribute('aria-current',i===step?'step':'false')
-    });
-    position()
+  function resetHint(){
+    clearTimeout(idle);
+    hand.classList.remove('large');
+    if(here<goal)idle=after(remind,5000)
   }
-  function guide(){
-    sound.fx('soft');
-    if(!round.left)return bounce(face);
-    const next=cells[round.step+1].firstElementChild;
-    next.animate([{filter:'none'},{filter:'brightness(1.2)',boxShadow:'inset 0 0 0 6px #ffbc19,0 0 18px #fff177'},{filter:'none'}],{duration:610});
-  }
-  die.onclick=()=>{
-    if(round.won)return;
-    if(round.left)return guide();
-    // On the last two spaces, roll only a distance the rabbit can travel.
-    const remaining=cells.length-1-round.step;
-    round.left=round.roll=1+Math.floor(Math.random()*Math.min(3,remaining));
-    sound.fx('pop');draw();bounce(face)
+  // Keep the entire line when it fits. On shorter screens, frame the route
+  // in whole cells and slide only when the next step needs room.
+  game.layout=()=>{
+    const wide=road.clientWidth>road.clientHeight;
+    const length=wide?road.clientWidth:road.clientHeight;
+    const count=Math.min(cells.length,Math.max(2,Math.floor(length/76)));
+    const offset=Math.min(cells.length-count,Math.max(0,Math.min(here,goal-count+1)));
+    road.style.setProperty('--slots',count);
+    cells.forEach((b,i)=>b.hidden=i<offset||i>=offset+count);
+    for(const [el,i] of [[token,here],[hand,here+1]]){
+      if(i>goal){el.style.display='none';continue}
+      const b=cells[i];
+      const last=el===hand&&i===goal;
+      el.style.left=b.offsetLeft+b.offsetWidth*(wide?.5:last?.36:.24)+'px';
+      el.style.top=b.offsetTop+b.offsetHeight*(wide?(last?.36:.25):.5)+'px'
+    }
   };
+  function draw(){
+    cells.forEach((b,i)=>{
+      b.classList.toggle('outside',i<first||i>goal);
+      b.classList.toggle('past',i>=first&&i<here);
+      b.classList.toggle('here',i===here);
+      b.classList.toggle('ahead',i===here+1&&i<=goal);
+      b.setAttribute('aria-current',i===here?'step':'false')
+    });
+    game.layout()
+  }
+  function light(cell){
+    flash(cell);
+    const face=cell.firstElementChild;
+    const glow={boxShadow:'inset 0 0 0 7px #ff7b24,inset 0 0 0 11px #fff,0 0 14px #ffe044',background:'#ffef56'};
+    face.animate([{},glow,{},glow,{}],{duration:1040,easing:'ease-in-out'})
+  }
+  game.readGoal=intro=>{
+    if(here===goal)return;
+    resetHint();
+    if(reading){replay=true;return}
+    const name='n'+target;
+    game.voice=sound.sequence(intro?[name,'N']:[name],clip=>{
+      if(clip===name){light(cells[goal]);bounce(by('prompt').firstElementChild)}
+    });
+    // A win from the old game does not mean the new instruction was heard.
+    if(intro)game.voice.then(last=>{
+      if(last==='N'&&round===game){save.carrotIntro=true;store()}
+    })
+  };
+  // Keep the rabbit on the number being spoken, even on rapid taps.
+  async function hop(){
+    reading=true;
+    while(pending){
+      pending--;here++;game.step++;game.mistakes=0;resetHint();
+      const left=token.offsetLeft,top=token.offsetTop;
+      draw();
+      const x=left-token.offsetLeft,y=top-token.offsetTop;
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        token.animate([{transform:`translate(${x}px,${y}px)`},
+          {transform:`translate(${x/2-12}px,${y/2-15}px) scale(1.15)`},
+          {transform:'none'}],{duration:310,easing:'ease-out'})
+      }
+      game.voice=sound.say('n'+values[here]);
+      await game.voice;
+      if(game!==round)return;
+      if(here===goal)return win(cells[here]);
+      // Keep taps queued during the remaining silence, even if none arrived yet.
+      const pause=sound.gap('n'+values[here],'n'+values[here+1],300);
+      await new Promise(resolve=>after(resolve,pause));
+      if(game!==round)return;
+      if(document.hidden){pending=0;replay=false}
+    }
+    reading=false;
+    if(replay){replay=false;game.readGoal(false)}
+  }
   cells.forEach((b,i)=>{
     b.onclick=()=>{
-      if(round.won)return;
-      if(!round.left||i!==round.step+1)return guide();
-      round.step++;round.left--;
-      draw();
-      readCount(round.values[i]);
-      if(i===cells.length-1)return win(b);
-      sound.fx('hop',round.roll-round.left-1)
+      if(game!==round||here===goal)return;
+      if(i!==here&&i!==here+1){
+        sound.fx('soft');shake(b);light(cells[here+1]);
+        if(++game.mistakes>=2)remind();
+        else {resetHint();bounce(hand)}
+        return
+      }
+      if(here+pending<goal)pending++;
+      if(!reading)hop()
     }
   });
   draw()
@@ -121,8 +152,24 @@ function pearlShell(){
     <div class="singles">${Array.from({length:10},(_,i)=>
       `<button class="single" aria-pressed="false" aria-label="진주 ${i+1}"><i></i></button>`).join('')}</div>
     ${art.icon('whale','host')}`;
+  let lastCell,lastTap=-Infinity,pendingTotal;
+  function flush(){
+    if(!pendingTotal)return;
+    clearTimeout(round.promptTimer);
+    pendingTotal();
+    pendingTotal=null
+  }
+  round.cancelTotal=()=>{clearTimeout(round.promptTimer);pendingTotal=null};
   field.querySelectorAll('.single').forEach(b=>{
     let spill;
+    // Another socket confirms the previous count. Only a second touch on
+    // this socket may cancel it before release. Restore it on cancellation.
+    b.onpointerdown=e=>{
+      if(!e.isPrimary||round.won||!pendingTotal)return;
+      if(lastCell===b)clearTimeout(round.promptTimer);
+      else flush()
+    };
+    b.onpointercancel=flush;
     b.onclick=()=>{
       const on=b.getAttribute('aria-pressed')==='true';
       if(round.won){
@@ -143,15 +190,23 @@ function pearlShell(){
       const current=base+round.step;
       by('total').textContent=current;
       // Cancel even the unspoken part of the introduction on the first tap.
-      clearTimeout(round.promptTimer);
-      sound.stop(true);
+      round.cancelTotal();
+      const now=performance.now(),toggle=lastCell===b&&now-lastTap<1000;
+      // Keep the longer fade for an explanation or undo. The short fade
+      // between distinct sockets fits inside the next tap's response time.
+      const moving=lastCell&&lastCell!==b&&round.voice===round.totalVoice;
+      sound.stop(!moving);
       clearPearlCue();
       const readTotal=()=>{
-        if(!document.hidden)round.voice=sound.sequence(['n'+current],pearlCue,{finished:clearPearlCue})
+        if(!document.hidden)round.totalVoice=round.voice=sound.sequence(['n'+current],pearlCue,{finished:clearPearlCue})
       };
+      lastCell=b;lastTap=now;
       if(current===target){
         readTotal();win(b)
-      }else round.promptTimer=after(readTotal,350)
+      }else{
+        pendingTotal=readTotal;
+        round.promptTimer=after(flush,toggle?240:120)
+      }
     }
   })
 }

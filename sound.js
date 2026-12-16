@@ -3,15 +3,15 @@ window.sound=(()=>{
   let context, current, voice, ticket=0, media, finishMedia, unlocked=false;
   const buffers=new Map();
   let compliment;
-  // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17, fix18v and fix20v.tsv.
+  // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17, fix18v, fix20v, fix21 and fix22.tsv.
   const speechGap=700;
   const edges={
-    C:[10,18],D:[0,0],H:[0,6],N:[32,52],Q:[7,53],count:[0,0],
+    C:[10,18],D:[0,0],H:[0,6],N:[0,45],Q:[7,53],count:[0,0],next:[32,16],done:[6,29],
     cheer1:[19,48],cheer2:[10,42],cheer3:[15,48]
   };
-  [[0,51],[1,59],[11,48],[12,53],[13,52],[12,48],[14,51],
-   [15,49],[14,51],[0,3],[12,53],[21,47],[19,48],[16,48],
-   [19,49],[17,49],[18,55],[16,47],[14,49],[37,49],[18,47]]
+  [[0,47],[1,59],[11,48],[12,53],[13,52],[12,48],[14,51],
+   [15,49],[14,51],[6,50],[12,53],[19,47],[18,48],[16,48],
+   [19,49],[17,49],[19,55],[16,47],[14,50],[37,49],[18,47]]
     .forEach((pair,i)=>edges['n'+(20+i)]=pair);
   const gap=(from,to,ms=speechGap)=>ms-(edges[from]?.[1]??0)-(edges[to]?.[0]??0);
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -116,7 +116,11 @@ window.sound=(()=>{
     const last=await number;
     if(key!==ticket)return;
     // The four notes occupy 702 ms. Keep both voices clear of the last note.
-    if(celebrate)celebrate();
+    if(celebrate){
+      await wait(gap(last,null,150));
+      if(key!==ticket)return;
+      celebrate()
+    }
     await wait(celebrate?Math.max(730,gap(last,name)):gap(last,name));
     if(key!==ticket)return; // Leaving the game or hiding the page calls stop().
     if(compliment){
@@ -133,7 +137,7 @@ window.sound=(()=>{
   async function sequence(names,cue,{pause,finished}={}){
     // D speaks on touch. Only use the remaining pause after a completed cue.
     const ended=pathEnd;
-    stop(typeof round!=='undefined'&&round&&'CDHQ'.includes(round.mode));
+    stop(typeof round!=='undefined'&&round&&'CDHNQ'.includes(round.mode));
     const key=ticket;
     preload(...names);
     let previous=ended!=null&&/^n\d/.test(names[0])?'D':null;
@@ -144,7 +148,7 @@ window.sound=(()=>{
       const due=Math.max(quietUntil,previous?end+gap(previous,name,pause?.(previous,index)):0);
       // Schedule speech against the audio clock. Keep repeated numbers
       // individually interruptible, also on the file:// media player.
-      if(due>clock()&&(cue||!buffer||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
+      if(due>clock()&&(cue||!buffer||name==='H'||previous==='H'||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
         await wait(due-clock());
         if(key!==ticket)return
       }
@@ -184,7 +188,7 @@ window.sound=(()=>{
       osc.frequency.setValueAtTime(type==='win'?hz:hz*.72,start);
       osc.frequency.exponentialRampToValueAtTime(hz,start+.044);
       gain.gain.setValueAtTime(0,start);
-      gain.gain.linearRampToValueAtTime(type==='soft'?.032:.058,start+.013);
+      gain.gain.linearRampToValueAtTime(type==='soft'?.049:.058,start+.013);
       gain.gain.exponentialRampToValueAtTime(.0001,start+len);
       osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01)
     })

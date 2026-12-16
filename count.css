@@ -50,103 +50,95 @@
   .isle-label{font-size:14px}
 }
 
-/* Number road. Run down the long edge of the phone, or across a wide screen.
-   Use two parallel lines only when 11 × 76px will not fit in one. */
+/* A single strip of whole touch targets along the long edge. */
+#N strong{font-size:min(11.8cqw,15cqh)}
 .N:not(.bonus){
   display:block;container:board / size;background:linear-gradient(#8ce4ff,#fff8ce 72%,#ddf48f)
 }
 .N:not(.bonus)>:is(header,#prompt,#field){
-  --lane:clamp(112px,43cqw,300px);
+  --lane:clamp(154px,52cqw,min(400px,calc(100cqw - 152px)));
   --panel:calc(100cqw - var(--lane));
-  --hit:clamp(76px,calc(var(--panel) * .44),140px);
+  --hit:clamp(76px,calc(var(--panel) * .45),140px);
   position:absolute
 }
 .N:not(.bonus) header{top:2%;width:var(--panel);flex-wrap:wrap;justify-content:center}
 .N:not(.bonus) #progress{order:3;width:100%;margin-top:1.4dvh}
 .N:not(.bonus) .meter{font-size:clamp(14px,calc(var(--panel) * .094),30px)}
-.N:not(.bonus) #prompt{top:30%;height:13%;width:var(--panel)}
-.N #prompt h1{font-size:clamp(20px,calc(var(--panel) * .14),48px)}
+.N:not(.bonus) #prompt{top:30%;height:18%;width:var(--panel)}
+.N:not(.happy) .carrot-sign{
+  display:flex;align-items:center;flex-direction:column;justify-content:center;
+  pointer-events:auto;min-width:76px;min-height:76px;
+  background:#fffef3;border:5px solid white;border-radius:36%;box-shadow:0 6px #4b97b343;
+  font:1000 min(14cqh,calc(var(--panel) * .42))/1 ui-rounded,system-ui,sans-serif;
+  color:#873e23;letter-spacing:-.05em;padding:.12em .22em .2em
+}
+.carrot-sign svg{width:1.32em}
 .N:not(.bonus) .result{flex-direction:column;gap:.28em}
 .N:not(.bonus) .groups{font-size:min(calc(var(--panel) * .044),20px)}
 .N:not(.bonus) #field{inset:0}
 .road{
   position:absolute;right:0;width:var(--lane);height:100%;
-  display:grid;grid-template:repeat(11,1fr)/1fr;grid-auto-flow:column;
-  background:#67bd93;border-radius:26px 0 0 26px
+  display:grid;grid-template:repeat(var(--slots),minmax(0,1fr))/1fr;
+  background:#52b89b;border-radius:26px 0 0 26px
 }
-.road-step{display:grid;place-items:center;container-type:size;min-width:0;min-height:0}
+.road-step{container-type:size;min-width:0;min-height:0}
 .road-step span{
   display:grid;place-items:center;position:absolute;inset:2px 4px 4px;border-radius:18px;
   background:linear-gradient(170deg,#fffffc,#fff8ce);color:#353367;
-  box-shadow:0 3px #428b76,inset 0 0 0 3px #fff;
-  font:1000 min(46cqw,53cqh)/1 ui-rounded,system-ui,sans-serif;letter-spacing:-.04em
+  box-shadow:0 3px #318b76,inset 0 0 0 3px #fff;padding-left:37%;
+  font:1000 min(33cqw,57cqh)/1 ui-rounded,system-ui,sans-serif;letter-spacing:-.04em
 }
-.road-step:nth-child(11) span{background:linear-gradient(#ffeb7a,#ffbd3b)}
-.road-step.past span{background:#caffde;color:#267464}
-.road-step.here span{background:linear-gradient(#ff82a9,#f8397a);color:white;text-shadow:0 2px #ac2755;padding-left:38%}
+.road-step.outside span{background:#cae9de;color:#749d9a;box-shadow:none;opacity:.68}
+.road-step.past span{background:#d9d7ff;color:#55468e}
+.road-step.here span{background:linear-gradient(#ff82a9,#f8397a);color:white;text-shadow:0 2px #ac2755}
 .road-step.ahead span{box-shadow:inset 0 0 0 5px #ffab0b,0 3px #428b76;background:#fff593}
-.token{position:absolute;pointer-events:none;translate:-100% -50%;width:min(calc(var(--lane) * .47),8.9cqh);filter:drop-shadow(0 2px #af31653b)}
-.throw{
-  position:absolute;top:43%;width:var(--panel);display:grid;justify-items:center;
-  gap:clamp(12px,3cqh,32px)
+.goal-step:not(.here) span{background:#ffe18a;box-shadow:inset 0 0 0 5px #ff9425,0 3px #428b76}
+.token,.carrot,.tap-cue{position:absolute;translate:-50% -50%;filter:drop-shadow(0 2px #af31653b)}
+.token{width:min(calc(var(--lane) * .44),calc(98cqh / var(--slots)))}
+.carrot{left:24%;top:50%;width:min(43cqw,95cqh)}
+.here .carrot{display:none}
+.tap-cue{width:min(calc(var(--lane) * .27),calc(67cqh / var(--slots)));rotate:40deg}
+.tap-cue.large{scale:1.26}
+.goal-step.ahead .carrot{left:15%;width:min(26cqw,68cqh)}
+.N.happy .token{display:none}
+.N .sparkles{right:auto;width:var(--panel);overflow:hidden}
+.N .cheer-star{width:min(22%,10cqh)}
+@container board (orientation:portrait) and (height < 700px){
+  .N:not(.bonus) #prompt{top:36%}
+  .N:not(.bonus) .carrot-sign{font-size:min(11cqh,calc(var(--panel) * .4))}
 }
-#die{width:clamp(80px,min(68%,22cqh),216px);aspect-ratio:1}
-#die span{
-  position:absolute;inset:3% 3% 9%;border-radius:24%;background:linear-gradient(155deg,white 40%,#fff4d4);
-  box-shadow:0 .06em #ff9a50,0 .09em #d47853,0 .13em .04em #98463142,inset 0 0 0 .036em white;
-  font-size:clamp(76px,calc(var(--panel) * .63),190px)
-}
-#die i{
-  position:absolute;left:50%;top:50%;translate:-50% -50%;width:24%;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 38% 34%,#ff96b3 5%,#fa3e7c 32%,#e72c68);
-  box-shadow:inset .01em .025em #a91b505c
-}
-#die :is([data-dots="2"],[data-dots="3"]) i:first-child{left:25%;top:25%}
-#die :is([data-dots="2"],[data-dots="3"]) i:last-child{left:75%;top:75%}
-#die i.used{opacity:.3}
-#die.ready i{opacity:1}
-#moves{font-size:clamp(18px,calc(var(--panel) * .105),38px);color:#5e3d65}
-.N.happy .throw{visibility:hidden}
-@container board (height < 836px) and (orientation:portrait){
-  .N:not(.bonus)>:is(header,#prompt,#field){--lane:clamp(152px,51cqw,calc(100cqw - 152px))}
-  .N .road{grid-template:repeat(6,1fr)/1fr 1fr}
-  .N .road-step.here span{padding:0 0 min(11cqw,25cqh);align-items:end}
-  .N .token{width:min(calc(var(--lane) * .25),8cqh);translate:-50% -96%}
-  .N .road-step span{font-size:min(42cqw,39cqh)}
-  .N:not(.bonus) #prompt{top:32%}
-  .N .throw{top:48%}
+@container board (orientation:portrait) and (height < 540px){
+  .N:not(.bonus) #prompt{top:49%}
+  .N:not(.bonus) .carrot-sign{flex-direction:row;border-radius:1em;font-size:9cqh}
+  .N.happy .host{top:82%;width:17cqh}
 }
 @container board (orientation:landscape){
   .N:not(.bonus)>:is(header,#prompt,#field){
-    --lane:clamp(112px,44cqh,280px);--panel:calc(100cqh - var(--lane));--hit:clamp(76px,12cqw,145px)
+    --lane:clamp(148px,48cqh,min(300px,calc(100cqh - 148px)));
+    --panel:calc(100cqh - var(--lane));--hit:clamp(76px,11cqw,145px)
   }
-  .N:not(.bonus) header{top:0;left:0;width:35%;height:var(--panel);align-content:center}
-  .N:not(.bonus) #prompt{top:0;left:34%;width:31%;height:var(--panel)}
-  .N .throw{top:0;right:0;width:35%;height:var(--panel);align-content:center;gap:1cqh}
-  .N #die{width:clamp(76px,calc(var(--panel) * .65),190px)}
-  .N .road{bottom:0;width:100%;height:var(--lane);grid-template:1fr/repeat(11,1fr);grid-auto-flow:row;border-radius:24px 24px 0 0}
-  .N .road-step span{inset:4px 2px 5px;font-size:min(47cqw,40cqh)}
-  .N .road-step.here span{padding:0 0 18%;align-items:end}
-  .N .token{width:min(calc(var(--lane) * .49),8.8cqw);translate:-50% -91%}
+  .N:not(.bonus) header{top:0;left:0;width:max(152px,35%);height:var(--panel);align-content:center}
+  .N:not(.bonus) #prompt{top:0;left:36%;width:31%;height:var(--panel)}
+  .N:not(.bonus) .carrot-sign{flex-direction:row;border-radius:1em;font-size:min(9cqw,calc(var(--panel) * .43))}
+  .N .road{bottom:0;width:100%;height:var(--lane);grid-template:1fr/repeat(var(--slots),minmax(0,1fr));border-radius:24px 24px 0 0}
+  .N .road-step span{inset:4px 2px 5px;font-size:min(56cqw,31cqh);padding:40% 0 0}
+  .N .carrot{left:50%;top:25%;width:min(95cqw,45cqh)}
+  .N .goal-step.ahead .carrot{left:50%;top:15%;width:min(68cqw,26cqh)}
+  .N .sparkles{width:100%;height:var(--panel)}
+  .N .cheer-star{width:min(10cqw,calc(var(--panel) * .24))}
+  .N .token{width:min(calc(var(--lane) * .47),calc(97cqw / var(--slots)))}
+  .N .tap-cue{width:min(calc(var(--lane) * .31),calc(65cqw / var(--slots)));rotate:145deg}
 }
 @container board (orientation:landscape) and (width < 836px){
-  .N:not(.bonus)>:is(header,#prompt,#field){--lane:clamp(152px,49cqh,calc(100cqh - 152px))}
-  .N .road{grid-template:1fr 1fr/repeat(6,1fr)}
-  .N .road-step.here span{align-items:center;padding:0 0 0 41%}
-  .N .token{width:min(7.6cqw,calc(var(--lane) * .23));translate:-103% -50%}
   .N:not(.bonus) #progress{margin-top:0}
   .N:not(.bonus) #home,.N:not(.bonus) #again{width:50%;height:76px}
   .N:not(.bonus) #home svg,.N:not(.bonus) #again svg{max-width:64px}
+  .N:not(.bonus) #prompt{left:max(152px,36%)}
 }
-@container board (orientation:landscape) and (width < 456px){
-  .N:not(.bonus)>:is(header,#prompt,#field){--lane:228px}
-  .N:not(.bonus) header{width:152px}
+@container board (orientation:landscape) and (width < 480px){
   .N:not(.bonus) .meter{font-size:12px}
-  .N .road{grid-template:repeat(3,1fr)/repeat(4,1fr)}
-  .N:not(.bonus) #prompt{left:152px;width:calc(100% - 270px);text-align:center}
-  .N #prompt h1{font-size:17px}
-  .N .throw{width:118px}
-  .N #moves{font-size:14px}
+  .N:not(.bonus) .groups{font-size:7px}
+  .N:not(.bonus) .carrot-sign{font-size:8cqw}
 }
 
 /* The shell holds the goal. The number between the frames and the empty
@@ -237,9 +229,12 @@
   .N.happy .host{left:82%;top:calc(var(--panel) / 2);width:min(22cqw,calc(var(--panel) * .72))}
 }
 @media(prefers-reduced-motion:no-preference){
-  .token{transition:top .23s ease-out,left .23s ease-out}
+  .goal-step.ahead .carrot{animation:nod-carrot .48s ease-in-out infinite alternate}
+  @keyframes nod-carrot{from{rotate:-14deg}to{rotate:13deg;scale:1.09}}
+  .tap-cue{animation:tap-next .85s ease-in-out alternate infinite}
+  @keyframes tap-next{to{transform:translateY(12%) scale(.83)}}
   .road-step.ahead span{animation:road-light 1s ease-in-out alternate infinite}
-  #die.ready span,.sea-friend{animation:bob 1.3s ease-in-out alternate infinite}
+  .sea-friend{animation:bob 1.3s ease-in-out alternate infinite}
   .single[aria-pressed=true] i{animation:arrive .23s ease-out}
   .single[aria-pressed=false].spill i{
     display:block;position:absolute;left:34%;bottom:calc(102% + var(--row-offset));width:32%;

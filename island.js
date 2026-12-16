@@ -198,7 +198,7 @@ function prize(mode,n,stage){
   bind('home',menu);bind('decorate',album);bind('next',()=>begin(mode));
   const panel=by('portrait');
   sound.say(stage?'done':'next').then(heard=>{
-    if(heard&&panel.isConnected)sound.fx('win')
+    if(heard&&panel.isConnected)after(()=>sound.fx('win'),sound.gap(heard,null,150))
   });
   after(()=>main.classList.add('settled'),5500)
 }

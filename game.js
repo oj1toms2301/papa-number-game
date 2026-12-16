@@ -1,7 +1,7 @@
 'use strict';
 const main=document.querySelector('main');
 const by=id=>document.getElementById(id);
-const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기',N:'숫자길',Q:'진주 만들기'};
+const titles={C:'듣고 찾기',D:'순서 잇기',H:'빨리 잡기',N:'당근 찾아가기',Q:'진주 만들기'};
 const key='sparkle-island.3';
 const milestones=[3,6,10];
 const friendNames=['별이','삐약이','물범이','해님','야옹이','문어'];
@@ -104,7 +104,8 @@ function begin(mode,intro=false){
   if(l.count===10){l.count=0;store()}
   const q=numbers.question(Object.assign(l,{stage:save.stage}),mode);
   const order=numbers.mix([...q.values.keys()]);
-  round={mode,...q,order,step:0,won:false,mistakes:0};
+  const solved=save.levels.some(level=>level.won.includes(mode));
+  round={mode,...q,order,step:0,won:false,mistakes:0,solved};
   // Request this round first, then warm the rest of the island in the background.
   if(intro)sound.preload(mode);
   sound.preload(...(mode==='D'?q.values:[q.target,...q.values]).map(n=>'n'+n));
@@ -115,7 +116,7 @@ function begin(mode,intro=false){
     }
   }
   sound.preload(...Array.from(warm,n=>'n'+n),'count','gift',save.stage?'done':'next');
-  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!',N:'주사위를 톡!',Q:'진주 만들기'}[mode];
+  const hint={C:'어떤 방울일까?',D:'작은 수부터 쭉!',H:'들은 열매를 받아 줘!',N:'당근까지 한 칸씩 가 보자!',Q:'진주 만들기'}[mode];
   main.className='playing '+mode;
   main.innerHTML=art.scenery(mode)+`
     <header><button id="home" aria-label="놀이 바꾸기">${art.icon('home')}</button>
@@ -127,18 +128,16 @@ function begin(mode,intro=false){
   by('again').onclick=()=>{
     if(round.won)return;
     bounce(by('again'));
-    if(mode!=='N'){
-      const replay=mode==='D'?round.values[round.step-1]:round.target;
-      if(sound.current==='n'+replay||round.correcting){
-        if(mode==='H'&&!round.hold&&round.voice)holdFruit(round.voice);
-        return
-      }
-      if(mode==='Q'&&!round.step&&sound.current==='n'+round.values[0])return;
-      clearTimeout(round.promptTimer)
+    const replay=mode==='D'?round.values[round.step-1]:round.target;
+    if(sound.current==='n'+replay||round.correcting){
+      if(mode==='H'&&!round.hold&&round.voice)holdFruit(round.voice);
+      return
     }
+    if(mode==='Q'&&!round.step&&sound.current==='n'+round.values[0])return;
+    clearTimeout(round.promptTimer);
+    round.cancelTotal?.();
     speak(false)
   };
-  if(mode==='N')by('again').onpointerdown=e=>{if(e.isPrimary)sound.fx('drop')};
   if(mode==='C')bubbles();
   if(mode==='D')path();
   if(mode==='N')numberRoad();
@@ -146,23 +145,31 @@ function begin(mode,intro=false){
   if(mode==='C'&&!intro)round.promptTimer=after(()=>speak(false),sound.speechGap);
   else if(mode==='D'&&!intro){
     sound.fx('pop');startPad()
-  }else speak(intro&&(mode!=='H'||!save.levels.some(l=>l.won.includes('H'))));
+  }else speak(intro&&(mode==='N'||!solved));
   if(mode==='H')orchard()
 }
 function holdFruit(voice){
   const game=round;
   game.hold=voice;
-  voice.then(()=>{if(game.hold===voice)game.hold=null})
+  // Leave one fully stationary frame after playback, including at 30 fps.
+  voice.then(()=>{
+    if(round===game&&game.hold===voice)after(()=>{
+      if(game.hold===voice)game.hold=null
+    },40)
+  })
 }
 function speak(intro){
   const {target,mode,values,step}=round;
   if(mode==='N'){
-    round.queue=null;round.counting=null;
-    sound.say(...(intro?['N']:[]),'n'+values[step])
+    round.readGoal(intro&&!save.carrotIntro)
   }else if(mode==='Q'){
     explainPearls(intro)
   }else if(mode==='D'){
     if(step)readPad(step-1);
+    else if(round.solved){
+      startPad();
+      if(sound.current!=='n'+values[0])round.voice=sound.say('n'+values[0])
+    }
     else{
       const game=round;
       by('p0').classList.remove('start-pad');
@@ -173,15 +180,8 @@ function speak(intro){
     }
   }else if(mode==='H'){
     const game=round,number='n'+target;
-    if(intro){
-      game.voice=sound.sequence([number,'H',number],(_,index)=>{
-        if(index===2)game.hold=null
-      },{pause:from=>from==='H'?150:undefined});
-      holdFruit(game.voice)
-    }else{
-      game.voice=sound.say(number);
-      if(game.layout)holdFruit(game.voice)
-    }
+    game.voice=intro?sound.say(number,'H',number):sound.say(number);
+    holdFruit(game.voice)
   }else{
     const hint=by('hint');
     if(hint.querySelector('.dim')){
@@ -215,14 +215,15 @@ function burst(b){
 function startPad(){
   by('p0').classList.add('start-pad')
 }
-function readPad(i){
+function readPad(i,wrong=false){
   const game=round,pad=by('p'+i),name='n'+game.values[i];
-  if(sound.current===name)return game.voice;
+  const cue=wrong?'mistake':'speaking';
+  if(sound.current===name&&pad.classList.contains(cue))return game.voice;
   main.querySelector('.start-pad')?.classList.remove('start-pad');
-  main.querySelector('.speaking')?.classList.remove('speaking');
-  const voice=game.voice=sound.sequence([name],()=>pad.classList.add('speaking'));
+  main.querySelector('.speaking,.mistake')?.classList.remove('speaking','mistake');
+  const voice=game.voice=sound.sequence([name],()=>pad.classList.add(cue));
   voice.then(()=>{
-    if(game.voice===voice)pad.classList.remove('speaking')
+    if(game.voice===voice)pad.classList.remove(cue)
   });
   return voice
 }
@@ -231,7 +232,7 @@ function help(b,n){
   game.mistakes++;
   shake(b);
   if(game.mode==='D'){
-    const voice=readPad(game.values.indexOf(n));
+    const voice=readPad(game.values.indexOf(n),true);
     voice.then(heard=>{
       if(heard&&game===round&&game.voice===voice&&!game.won&&!game.step)startPad()
     });
@@ -254,19 +255,24 @@ function help(b,n){
       return
     }
     const next=Number(name.slice(1))-base;
-    by('countNow').textContent=base+next;
     if(!next){
       hint.querySelectorAll('.ten.dim').forEach((ten,i)=>{
-        after(()=>{
+        function reveal(){
           if(game.voice!==voice||!ten.isConnected)return;
+          by('countNow').textContent=(i+1)*10;
           ten.classList.remove('dim');flash(ten,360)
-        },i*180)
+        }
+        if(i)after(reveal,i*240);else reveal()
       })
     }else{
+      by('countNow').textContent=base+next;
       const pearl=hint.querySelector('.ten:last-child').children[next-1];
       pearl.classList.remove('dim');bounce(pearl)
     }
-  },{pause:(_,index)=>counting&&index>=2?500:undefined})
+  },{pause:(_,index)=>counting&&index>=2?500:undefined});
+  if(counting)voice.then(()=>{
+    if(game===round&&game.voice===voice)by('countNow')?.remove()
+  })
 }
 let praiseIndex=0;
 const cheers={C:0,D:0,H:0,N:0,Q:0};
@@ -311,7 +317,7 @@ function win(b){
   round.won=true;drag=null;
   const {mode,target}=round, l=level();
   clearTimeout(round.promptTimer);
-  const finalVoice=round.counting??(mode==='D'||mode==='Q'||(mode==='C'&&sound.current==='n'+target)
+  const finalVoice=(mode==='N'||mode==='D'||mode==='Q'||(mode==='C'&&sound.current==='n'+target)
     ?round.voice:sound.say('n'+target));
   const cheer='cheer'+(1+praiseIndex++%3);
   const played=round;
@@ -322,13 +328,13 @@ function win(b){
     ready=finalVoice.then(last=>{
       if(round!==played||!last)return;
       return new Promise(resolve=>{
-        pads.forEach((pad,i)=>after(()=>flash(pad,270),i*270));
-        after(()=>resolve(last),pads.length*270)
+        pads.forEach((pad,i)=>after(()=>flash(pad,190),i*190));
+        after(()=>resolve(last),pads.length*190)
       })
     })
   }
   const nextBubbles=mode==='C'&&!milestones.includes(l.count+1);
-  const praise=mode==='N'?countPraise(played,cheer):sound.praise(ready,cheer,()=>sound.fx('win'),!nextBubbles);
+  const praise=sound.praise(finalVoice,cheer,()=>sound.fx('win'),!nextBubbles);
   l.count++;l.best=Math.max(l.count,l.best);l.last=target;
   if(!l.won.includes(mode))l.won.push(mode);
   const n=l.count,stage=save.stage;
@@ -337,7 +343,6 @@ function win(b){
   if(n===10&&stage===0)save.stage=1;
   store();
   burst(b);
-  if(mode==='N')sound.fx('win');
   by('hint').innerHTML='';
   function showResult(){
     if(round!==played)return;
@@ -370,14 +375,10 @@ function win(b){
   }
   after(()=>ready.then(()=>{
     if(round!==played)return;
-    if(played.counting){
-      praise.then(()=>played.counting).then(advance)
-    }else{
-      praise.then(advance);
-      after(advance,950+sound.gap(cheer))
-    }
+    praise.then(advance);
+    after(advance,950+sound.gap(cheer))
   }),1850);
-  after(advance,round.counting?12000:5200)
+  after(advance,5200)
 }
 function pieces(type){
   return round.values.map((n,i)=>`<button class="piece pos${round.order[i]}" id="p${i}" aria-label="${n}">
@@ -630,7 +631,7 @@ function orchard(){
       }
       if(f.t>reset){
         f.t-=reset-entry;f.hitAt=null;f.el.classList.remove('away');
-        if(f.n===round.target)sound.say('n'+round.target)
+        if(f.n===round.target)speak(false)
       }
     }
     draw();
