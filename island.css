@@ -57,6 +57,13 @@
 .album .scene{width:min(100%,86dvh)}
 .album .toy{width:clamp(76px,min(24cqw,23cqh),175px);cursor:grab}
 .album .present{width:clamp(80px,min(27cqw,26cqh),200px)}
+.drag-hand{position:absolute;top:56%;left:62%;width:70%;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 2px #64303d55)}
+.drag-hand.left{left:auto;right:62%;scale:-1 1}
+.drag-hand svg{width:100%}
+@media(prefers-reduced-motion:no-preference){
+  .drag-hand svg{animation:drag-demo 1.2s ease-in-out twice}
+  @keyframes drag-demo{0%,100%{opacity:0}15%{opacity:1;transform:translateX(0)}80%{opacity:1;transform:translateX(58%)}}
+}
 .toy.moving,.toy.dancing{z-index:1}
 .toy.moving{cursor:grabbing;z-index:2}
 .toy.moving svg{scale:1.09;filter:drop-shadow(0 10px 4px #18519b55)}

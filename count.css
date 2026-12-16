@@ -170,6 +170,8 @@
   gap:min(.78cqw,5px);padding:min(1.8cqw,1.6cqh);background:#fff;
   border-radius:clamp(12px,4cqw,26px);box-shadow:0 5px #2777bb40
 }
+.goal-shell.gold>svg:first-child{filter:drop-shadow(4px 0 #db8700) drop-shadow(-4px 0 #db8700) drop-shadow(0 4px #db8700) drop-shadow(0 -4px #db8700) drop-shadow(0 0 7px #ffed60)}
+.bundle.gold{box-shadow:inset 0 0 0 5px #e28a00,0 0 0 2px #ffe94e,0 4px 12px #ffba00}
 .bundle i,.single i{
   display:block;aspect-ratio:1;border-radius:100%;
   background:radial-gradient(circle at 31% 21%,#fff 4%,#fff8 10%,transparent 14%),
@@ -188,7 +190,9 @@
 }
 .single{display:grid;place-items:center;aspect-ratio:1;min-height:76px;min-width:76px}
 .single i{width:83%;pointer-events:none}
-.single[aria-pressed=false]:not(.spill) i{
+.single[aria-pressed=false] i{display:none}
+.single[aria-pressed=false]::before{
+  content:"";width:83%;aspect-ratio:1;border-radius:50%;
   background:linear-gradient(150deg,#7ac8e9,#c9f6ff);
   box-shadow:inset 0 4px 4px #2c7db752,inset 0 0 0 2px #62b5e1,0 2px white
 }
@@ -237,7 +241,10 @@
   .road-step.ahead span{animation:road-light 1s ease-in-out alternate infinite}
   #die.ready span,.sea-friend{animation:bob 1.3s ease-in-out alternate infinite}
   .single[aria-pressed=true] i{animation:arrive .23s ease-out}
-  .single.spill i{animation:spill .46s ease-out both}
+  .single[aria-pressed=false].spill i{
+    display:block;position:absolute;left:34%;bottom:calc(102% + var(--row-offset));width:32%;
+    animation:spill .46s ease-out both
+  }
   @keyframes road-light{to{filter:brightness(1.09)}}
-  @keyframes spill{30%{translate:0 -27%;scale:1.08}100%{translate:0 48%;opacity:0;scale:.45}}
+  @keyframes spill{0%{opacity:.56}40%{translate:0 -78%;opacity:.44}100%{translate:0 -5%;opacity:0;scale:.55}}
 }

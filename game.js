@@ -124,29 +124,80 @@ function begin(mode,intro=false){
     <section id="prompt"><h1>${hint}</h1></section>
     <section id="field" aria-label="${titles[mode]}"></section><div id="hint"></div>`;
   bind('home',menu);
-  bind('again',()=>{if(!round.won){bounce(by('again'));speak(false)}});
+  by('again').onclick=()=>{
+    if(round.won)return;
+    bounce(by('again'));
+    if(mode!=='N'){
+      const replay=mode==='D'?round.values[round.step-1]:round.target;
+      if(sound.current==='n'+replay||round.correcting){
+        if(mode==='H'&&!round.hold&&round.voice)holdFruit(round.voice);
+        return
+      }
+      if(mode==='Q'&&!round.step&&sound.current==='n'+round.values[0])return;
+      clearTimeout(round.promptTimer)
+    }
+    speak(false)
+  };
+  if(mode==='N')by('again').onpointerdown=e=>{if(e.isPrimary)sound.fx('drop')};
   if(mode==='C')bubbles();
   if(mode==='D')path();
   if(mode==='N')numberRoad();
   if(mode==='Q')pearlShell();
-  // Later paths wait for the first touch or an explicit replay.
-  if(mode!=='D'||intro)speak(intro);
-  if(mode==='H')orchard(intro)
+  if(mode==='C'&&!intro)round.promptTimer=after(()=>speak(false),sound.speechGap);
+  else if(mode==='D'&&!intro){
+    sound.fx('pop');startPad()
+  }else speak(intro&&(mode!=='H'||!save.levels.some(l=>l.won.includes('H'))));
+  if(mode==='H')orchard()
+}
+function holdFruit(voice){
+  const game=round;
+  game.hold=voice;
+  voice.then(()=>{if(game.hold===voice)game.hold=null})
 }
 function speak(intro){
   const {target,mode,values,step}=round;
-  if(mode==='N'||mode==='Q'){
+  if(mode==='N'){
     round.queue=null;round.counting=null;
-    if(mode==='N')sound.say(...(intro?['N']:[]),'n'+values[step]);
-    else sound.say('n'+target,...(intro?['Q']:[]),...(step?[]:['n'+values[0]]))
+    sound.say(...(intro?['N']:[]),'n'+values[step])
+  }else if(mode==='Q'){
+    explainPearls(intro)
   }else if(mode==='D'){
-    // On entry, read the instruction. The first pad speaks on contact.
-    round.voice=sound.say(step?'n'+values[step-1]:'D')
+    if(step)readPad(step-1);
+    else{
+      const game=round;
+      by('p0').classList.remove('start-pad');
+      game.voice=sound.say('D').then(heard=>{
+        if(heard&&game===round&&!game.step)startPad();
+        return heard
+      })
+    }
   }else if(mode==='H'){
-    // Start with the number. The first flight follows actual playback, including
-    // the short pause between number and instruction, on both audio backends.
-    round.voice=intro?sound.say('n'+target,'H'):sound.say('n'+target)
-  }else sound.say(...(intro?[mode]:[]),'n'+target)
+    const game=round,number='n'+target;
+    if(intro){
+      game.voice=sound.sequence([number,'H',number],(_,index)=>{
+        if(index===2)game.hold=null
+      },{pause:from=>from==='H'?150:undefined});
+      holdFruit(game.voice)
+    }else{
+      game.voice=sound.say(number);
+      if(game.layout)holdFruit(game.voice)
+    }
+  }else{
+    const hint=by('hint');
+    if(hint.querySelector('.dim')){
+      round.voice=sound.sequence(['n'+target],()=>{hint.innerHTML=groups(target)})
+    }else round.voice=sound.say(...(intro?[mode]:[]),'n'+target)
+  }
+}
+function flash(el,duration=850){
+  const glow='brightness(1.2) drop-shadow(0 0 9px #fff36a) drop-shadow(0 0 4px white)';
+  const frames=[{filter:'none'},{filter:glow,offset:.32},{filter:'none'}];
+  if(el.classList.contains('piece'))frames[1].boxShadow='inset 0 0 0 7px #fff791,0 0 14px #fff';
+  el.animate(frames,{duration,easing:'ease-out'})
+}
+function shake(b){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  b.animate([0,-5,5,-3,3,0].map(x=>({translate:x+'px 0'})),{duration:360})
 }
 function bounce(b){
   b.animate([{scale:1},{scale:.87,offset:.26},{scale:1.08,offset:.65},{scale:1}],{duration:365})
@@ -161,17 +212,61 @@ function burst(b){
   main.append(glow);
   glow.animate([{scale:.8,opacity:1},{scale:2,opacity:0}],{duration:680,easing:'ease-out'}).finished.then(()=>glow.remove())
 }
+function startPad(){
+  by('p0').classList.add('start-pad')
+}
+function readPad(i){
+  const game=round,pad=by('p'+i),name='n'+game.values[i];
+  if(sound.current===name)return game.voice;
+  main.querySelector('.start-pad')?.classList.remove('start-pad');
+  main.querySelector('.speaking')?.classList.remove('speaking');
+  const voice=game.voice=sound.sequence([name],()=>pad.classList.add('speaking'));
+  voice.then(()=>{
+    if(game.voice===voice)pad.classList.remove('speaking')
+  });
+  return voice
+}
 function help(b,n){
-  round.mistakes++;
-  sound.fx('soft');bounce(b);
-  if(round.mode==='C'){
-    sound.say('n'+n,...(round.mistakes===2?['count']:[]),'n'+round.target);
-    by('hint').innerHTML=groups(round.target)
-  }else if(round.mode==='D'){
-    const heard=round.step?round.values[round.step-1]:n;
-    round.voice=sound.say('n'+heard);
-    by('hint').innerHTML=groups(heard)
-  }else sound.say('n'+round.target)
+  const game=round,hint=by('hint');
+  game.mistakes++;
+  shake(b);
+  if(game.mode==='D'){
+    const voice=readPad(game.values.indexOf(n));
+    voice.then(heard=>{
+      if(heard&&game===round&&game.voice===voice&&!game.won&&!game.step)startPad()
+    });
+    return
+  }
+  clearTimeout(game.promptTimer);
+  const target=game.target,base=target-target%10;
+  const counting=game.mistakes===2;
+  if(!counting)hint.replaceChildren();
+  const names=counting?['count',...Array.from({length:target-base+1},(_,i)=>'n'+(base+i))]:['n'+target];
+  const voice=game.voice=sound.sequence(['n'+n,...names],(name,index)=>{
+    if(!index)return;
+    if(!hint.firstChild)hint.innerHTML=groups(target);
+    if(!counting)return;
+    if(name==='count'){
+      const tens=[...hint.querySelectorAll('.ten')];
+      hint.insertAdjacentHTML('beforeend','<b id="countNow"></b>');
+      for(const ten of tens.slice(0,base/10))ten.classList.add('dim');
+      if(target>base)for(const pearl of tens.at(-1).children)pearl.classList.add('dim');
+      return
+    }
+    const next=Number(name.slice(1))-base;
+    by('countNow').textContent=base+next;
+    if(!next){
+      hint.querySelectorAll('.ten.dim').forEach((ten,i)=>{
+        after(()=>{
+          if(game.voice!==voice||!ten.isConnected)return;
+          ten.classList.remove('dim');flash(ten,360)
+        },i*180)
+      })
+    }else{
+      const pearl=hint.querySelector('.ten:last-child').children[next-1];
+      pearl.classList.remove('dim');bounce(pearl)
+    }
+  },{pause:(_,index)=>counting&&index>=2?500:undefined})
 }
 let praiseIndex=0;
 const cheers={C:0,D:0,H:0,N:0,Q:0};
@@ -215,11 +310,25 @@ function win(b){
   if(round.won)return;
   round.won=true;drag=null;
   const {mode,target}=round, l=level();
-  const finalVoice=round.counting??(mode==='D'?round.voice:sound.say('n'+target));
+  clearTimeout(round.promptTimer);
+  const finalVoice=round.counting??(mode==='D'||mode==='Q'||(mode==='C'&&sound.current==='n'+target)
+    ?round.voice:sound.say('n'+target));
   const cheer='cheer'+(1+praiseIndex++%3);
   const played=round;
-  // A burst of taps can leave several spoken numbers ahead of the compliment.
-  const praise=round.counting?countPraise(played,cheer):sound.praise(finalVoice,cheer);
+  // Keep the finished route in view while the last number is spoken.
+  let ready=finalVoice;
+  if(mode==='D'){
+    const pads=played.values.map((_,i)=>by('p'+i));
+    ready=finalVoice.then(last=>{
+      if(round!==played||!last)return;
+      return new Promise(resolve=>{
+        pads.forEach((pad,i)=>after(()=>flash(pad,270),i*270));
+        after(()=>resolve(last),pads.length*270)
+      })
+    })
+  }
+  const nextBubbles=mode==='C'&&!milestones.includes(l.count+1);
+  const praise=mode==='N'?countPraise(played,cheer):sound.praise(ready,cheer,()=>sound.fx('win'),!nextBubbles);
   l.count++;l.best=Math.max(l.count,l.best);l.last=target;
   if(!l.won.includes(mode))l.won.push(mode);
   const n=l.count,stage=save.stage;
@@ -227,17 +336,23 @@ function win(b){
   if(n===10)save.clears++;
   if(n===10&&stage===0)save.stage=1;
   store();
-  main.classList.add('happy');
-  burst(b);sound.fx('win');
+  burst(b);
+  if(mode==='N')sound.fx('win');
   by('hint').innerHTML='';
-  celebrate(mode);
-  const result=`<div class="result"><b>${target}</b>${groups(target)}</div>`;
-  if(mode==='H'){
-    const prompt=by('prompt');
-    const previous=[...prompt.children];
-    prompt.insertAdjacentHTML('beforeend',result);
-    after(()=>previous.forEach(el=>el.remove()),200)
-  }else by('prompt').innerHTML=result;
+  function showResult(){
+    if(round!==played)return;
+    main.classList.add('happy');
+    celebrate(mode);
+    const result=`<div class="result"><b>${target}</b>${groups(target)}</div>`;
+    if(mode==='H'){
+      const prompt=by('prompt');
+      const previous=[...prompt.children];
+      prompt.insertAdjacentHTML('beforeend',result);
+      after(()=>previous.forEach(el=>el.remove()),200)
+    }else by('prompt').innerHTML=result
+  }
+  if(mode==='D'||mode==='Q')ready.then(showResult);
+  else showResult();
   let advanced=false;
   const advance=()=>{
     if(round!==played||advanced)return;
@@ -245,18 +360,24 @@ function win(b){
     if(milestones.includes(n))prize(mode,n,stage);
     else begin(mode)
   };
-  // Leave room for the pauses on both sides of the compliment.
-  after(()=>finalVoice.then(()=>{
+  // The next bubbles already have a pause before the spoken prompt.
+  // On D the sweep now follows the voice, so an advance timed from
+  // the last touch could interrupt praise. Wait for its own completion.
+  if(nextBubbles||mode==='D'){
+    praise.then(advance);
+    after(advance,mode==='D'?7500:5200);
+    return
+  }
+  after(()=>ready.then(()=>{
     if(round!==played)return;
     if(played.counting){
-      // A tap on an extra pearl can add a replay even during the celebration.
       praise.then(()=>played.counting).then(advance)
     }else{
       praise.then(advance);
       after(advance,950+sound.gap(cheer))
     }
   }),1850);
-  after(advance,round.counting?12000:mode==='D'?7500:5200)
+  after(advance,round.counting?12000:5200)
 }
 function pieces(type){
   return round.values.map((n,i)=>`<button class="piece pos${round.order[i]}" id="p${i}" aria-label="${n}">
@@ -269,7 +390,7 @@ function bubbles(){
     function pop(){
       if(round.won)return;
       if(n===round.target){
-        sound.fx('pop');b.classList.add('popped');win(b)
+        b.classList.add('popped');win(b)
       }else help(b,n)
     }
     b.onpointerdown=e=>{if(e.isPrimary)pop()};
@@ -277,7 +398,7 @@ function bubbles(){
   })
 }
 
-// A segment is committed only by reaching the next pad from the active pad.
+// A stroke or a tap on the next pad commits one segment.
 // A lift or a wrong turn leaves the completed part of the route in place.
 function path(){
   const field=by('field');
@@ -348,8 +469,7 @@ function path(){
   function step(i){
     if(i===0)nod?.cancel();
     const b=by('p'+i);
-    const name='n'+round.values[i];
-    if(sound.current!==name)round.voice=sound.say(name);
+    readPad(i);
     b.classList.add('linked');bounce(b);round.step++;
     waitForHint();
     guide.classList.toggle('landing',i===0);
@@ -360,7 +480,6 @@ function path(){
       hop.onfinish=()=>guide.classList.remove('landing')
     }
     if(round.step===round.values.length){win(b);lead.style.opacity=0;return}
-    sound.fx('hop',i);
     by('hint').innerHTML=groups(round.values[i])
   }
   function point(e){
@@ -369,15 +488,15 @@ function path(){
   }
   function miss(i){
     help(by('p'+i),round.values[i]);
-    if(!round.step&&round.mistakes>=2&&!field.querySelector('.start-cue'))suggest()
+    waitForHint()
   }
   function grab(e,i){
     if(!e.isPrimary||round.won)return;
-    if(i!==Math.max(0,round.step-1)){miss(i);return}
+    if(i!==round.step&&i!==round.step-1){miss(i);return}
     field.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,...point(e)};
-    if(!round.step)step(0);
-    else {waitForHint();sound.fx('hop',i);line()}
+    if(i===round.step)step(i);
+    else {waitForHint();if(!sound.current)sound.fx('hop',i);line()}
   }
   guide.onpointerdown=e=>{
     if(round.step)return grab(e,round.step-1);
@@ -404,7 +523,7 @@ function path(){
       return Math.hypot(x-drag.x,y-drag.y)<=by('p0').offsetWidth*.5
     });
     if(hit===round.step)step(hit);
-    else if(hit>round.step&&drag.last!==hit)help(by('p'+hit),round.values[hit]);
+    else if(hit>round.step&&drag.last!==hit)miss(hit);
     if(drag)drag.last=hit
   };
   field.onlostpointercapture=e=>{
@@ -417,7 +536,7 @@ function path(){
 
 // Fruit keeps falling in distinct lanes. An untouched basket cannot win.
 // The target is guaranteed to return even if the player is away.
-function orchard(intro){
+function orchard(){
   const field=by('field');
   field.innerHTML=round.values.map((n,i)=>`<div class="fruit" id="fruit${i}"><span>${art.icon('apple')}<b>${n}</b></span></div>`).join('')+
     `<div id="rail" role="slider" aria-label="바구니" aria-valuemin="1" aria-valuemax="3" tabindex="0">
@@ -429,7 +548,7 @@ function orchard(intro){
   const heights=numbers.mix([.19,.225,.26]);
   const fruits=round.values.map((n,i)=>({
     n,el:by('fruit'+i),lane:i===targetIndex?lane:others.pop(),
-    t:heights.pop()-(intro ? .05 : 0),hitAt:null
+    t:heights[i],hitAt:null
   }));
   let width,fieldHeight,base,side,basket=(start+.5)/3,played=false;
   function layout(){
@@ -443,12 +562,11 @@ function orchard(intro){
   }
   function draw(){
     for(const f of fruits){
-      // The flight clock keeps running, but a deflected apple leaves from contact.
       const t=f.hitAt??f.t;
       const y=t*base;
       const room=fieldHeight-y;
       f.el.style.transform=`translate(${(f.lane+.5)*width/3-side/2}px,${y-side/2}px)`;
-      f.el.style.opacity=Math.max(0,Math.min(1,(t-entry)*9,(reset-t)*10));
+      f.el.style.opacity=f.hitAt!==null?1:Math.max(0,Math.min(1,(t-entry)*9,(reset-t)*10));
       // Fit a late catch above the bottom edge without moving its center.
       f.el.firstElementChild.style.scale=Math.max(0,Math.min(1,2*room/side))
     }
@@ -457,7 +575,7 @@ function orchard(intro){
   function slide(value){
     const next=Math.min(5/6,Math.max(1/6,value));
     if(Math.abs(next-(start+.5)/3)>.04)played=true;
-    if(Math.round(next*3-.5)!==Math.round(basket*3-.5))sound.fx('glide');
+    if(!round.hold&&!sound.current&&Math.round(next*3-.5)!==Math.round(basket*3-.5))sound.fx('glide');
     basket=next;cart.style.left=(100*basket)+'%';
     rail.setAttribute('aria-valuenow',String(Math.round(basket*3+.5)))
   }
@@ -466,43 +584,49 @@ function orchard(intro){
     field.setPointerCapture(e.pointerId);
     const x=e.clientX-field.getBoundingClientRect().left;
     drag={id:e.pointerId,x,origin:basket};
-    sound.fx('drop');bounce(cart);
+    bounce(cart);
   };
   field.onpointermove=e=>{
-    if(e.pointerId===drag?.id&&!round.won)slide(drag.origin+(e.clientX-field.getBoundingClientRect().left-drag.x)/width)
+    if(e.pointerId!==drag?.id||round.won)return;
+    const dx=e.clientX-field.getBoundingClientRect().left-drag.x;
+    if(Math.abs(dx)>8)drag.moved=true;
+    if(drag.moved)slide(drag.origin+dx/width)
+  };
+  field.onpointerup=e=>{
+    if(e.pointerId===drag?.id&&!drag.moved&&!round.won)slide((Math.floor(3*drag.x/width)+.5)/3)
   };
   field.onlostpointercapture=()=>drag=null;
   rail.onkeydown=e=>{
     if(!round.won&&['ArrowLeft','ArrowRight'].includes(e.key))slide(basket+(e.key==='ArrowLeft'?-1:1)/3)
   };
-  let previous=performance.now(),slow=intro,elapsed=0;
-  if(intro){
-    round.voice.then(()=>slow=false);
-    // Allow the 4.2 s loading timeout plus one full playback on the fallback
-    // player. Clip lengths come from voice/fix10.tsv and voice/fix10d.tsv.
-    const numberSeconds=[.583,.744,.680,.738,.735,.648,.636,.644,.594,.690,.617,
-      .757,.772,.753,.832,.726,.731,.737,.675,.755,.501];
-    const expected=numberSeconds[round.target-20]+sound.gap('n'+round.target,'H')/1000+2.246;
-    after(()=>slow=false,4200+expected*1000+500)
-  }
+  let previous=performance.now();
   frame=requestAnimationFrame(tick);
   function tick(t){
     const delta=Math.min(.08,Math.max(0,(t-previous)/1000));previous=t;
-    // During a typical 3 s introduction, travel ~.18 of the field. The
-    // remaining 2.65–3 s then match the time after a later number is spoken.
-    elapsed+=delta;
-    const speed=slow ? (elapsed<3.2 ? .30 : .03) : 1;
-    for(const f of fruits)f.t+=delta/fallSeconds*speed;
+    if(round.hold){frame=requestAnimationFrame(tick);return}
+    for(const f of fruits)f.t+=delta/fallSeconds;
     for(const f of fruits){
       if(f.hitAt===null&&f.t>=catchStart&&f.t<=catchEnd&&played&&Math.abs(basket-(f.lane+.5)/3)<.162){
         f.hitAt=f.t;
         if(f.n===round.target){
           draw();f.el.classList.add('caught');bounce(cart);win(cart);return
         }
-        help(cart,f.n);
-        const remaining=(reset-f.t)*fallSeconds;
-        f.el.firstElementChild.style.animationDuration=Math.min(.42,remaining)+'s';
-        f.el.classList.add('away')
+        const game=round;
+        game.mistakes++;game.correcting=true;bounce(cart);
+        draw();
+        // Show a fresh, fully visible set for the target. No automatic
+        // wraparound announcement can race this two-number correction.
+        holdFruit(sound.sequence(['n'+f.n,'n'+round.target],name=>{
+          if(name!=='n'+round.target)return;
+          fruits.forEach((fruit,i)=>{
+            fruit.t=heights[i];fruit.hitAt=null;fruit.el.classList.remove('away')
+          });
+          draw()
+        },{finished:(_,index)=>{
+          if(!index)f.el.classList.add('away')
+        }}));
+        game.hold.then(()=>game.correcting=false);
+        break
       }
       if(f.t>reset){
         f.t-=reset-entry;f.hitAt=null;f.el.classList.remove('away');

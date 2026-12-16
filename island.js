@@ -3,7 +3,7 @@
 // width and height. Even at 0 or 1 the whole toy fits after a rotation.
 const giftNames=['나무','집','무지개','별 깃발','야자수','돛단배'];
 const seats={
-  gift0:[.19,.17],gift1:[.57,.23],gift2:[.84,.01],
+  gift0:[.296,.30],gift1:[.57,.23],gift2:[.84,.01],
   gift3:[.99,.27],gift4:[.99,.63],gift5:[.93,.95],
   friend0:[.42,.53],friend1:[.69,.54],friend2:[.13,.67],
   friend3:[.40,0],friend4:[.61,.80],friend5:[.33,.90]
@@ -124,7 +124,24 @@ function album(){
   bind('book',()=>{
     if(!moving)by('book').setAttribute('aria-expanded',!main.classList.toggle('closed'))
   });
-  drawPage(true)
+  drawPage(true);
+  const pal=land.querySelectorAll('.pal');
+  if(pal.length&&!save.dragShown){
+    const friend=pal[pal.length-1];
+    const hand=document.createElement('span');
+    hand.className='drag-hand';
+    hand.setAttribute('aria-hidden','true');
+    hand.innerHTML=`<svg viewBox="0 0 72 62">
+      <path d="M11 11h44m-7-7 8 7-8 7" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M11 11h44m-7-7 8 7-8 7" fill="none" stroke="#cc3e78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 53 3 39Q0 32 7 33l8 5V14a5 5 0 0 1 10 0v14q4-7 10-1 6-5 10 2 8-2 8 6l-2 12-6 10H19Z" fill="#fff7e4" stroke="#854b42" stroke-width="3" stroke-linejoin="round"/>
+    </svg>`;
+    if(friend.offsetLeft>land.clientWidth/2)hand.classList.add('left');
+    friend.append(hand);
+    land.addEventListener('pointerdown',()=>hand.remove(),{once:true});
+    after(()=>hand.remove(),2450);
+    save.dragShown=true;store()
+  }
 }
 
 function prize(mode,n,stage){
@@ -179,6 +196,9 @@ function prize(mode,n,stage){
       </div>
     </section>`;
   bind('home',menu);bind('decorate',album);bind('next',()=>begin(mode));
-  sound.fx('win');sound.say(stage?'done':'next');
+  const panel=by('portrait');
+  sound.say(stage?'done':'next').then(heard=>{
+    if(heard&&panel.isConnected)sound.fx('win')
+  });
   after(()=>main.classList.add('settled'),5500)
 }

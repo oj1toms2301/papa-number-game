@@ -3,19 +3,20 @@ window.sound=(()=>{
   let context, current, voice, ticket=0, media, finishMedia, unlocked=false;
   const buffers=new Map();
   let compliment;
-  // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17 and fix18v.tsv.
+  // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17, fix18v and fix20v.tsv.
   const speechGap=700;
   const edges={
     C:[10,18],D:[0,0],H:[0,6],N:[32,52],Q:[7,53],count:[0,0],
     cheer1:[19,48],cheer2:[10,42],cheer3:[15,48]
   };
-  [[0,51],[0,8],[11,48],[12,53],[13,52],[12,48],[14,51],
+  [[0,51],[1,59],[11,48],[12,53],[13,52],[12,48],[14,51],
    [15,49],[14,51],[0,3],[12,53],[21,47],[19,48],[16,48],
    [19,49],[17,49],[18,55],[16,47],[14,49],[37,49],[18,47]]
     .forEach((pair,i)=>edges['n'+(20+i)]=pair);
-  const gap=(from,to)=>speechGap-(edges[from]?.[1]??0)-(edges[to]?.[0]??0);
+  const gap=(from,to,ms=speechGap)=>ms-(edges[from]?.[1]??0)-(edges[to]?.[0]??0);
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  let pathEnd;
+  let pathEnd,quietUntil=0,fadeTimer;
+  const clock=()=>context?context.currentTime*1000:performance.now();
   function open(){
     try {
       context??=new (window.AudioContext||window.webkitAudioContext)();
@@ -57,18 +58,32 @@ window.sound=(()=>{
   function preload(...names){
     for(const name of names)if(typeof name==='string')load(name)
   }
-  function stop(){
-    ticket++; current=null;pathEnd=null;
+  function stop(replacing=false){
+    const interrupted=replacing&&current&&(!voice||voice.start<=context.currentTime);
+    ticket++;current=null;pathEnd=null;
+    if(!replacing)quietUntil=0;
+    // A second tap during the fade must also respect the quiet interval.
+    if(interrupted)quietUntil=clock()+100+150;
     if(voice){
-      // Fade only the outgoing voice. The next one can start right away.
-      const {source,gain}=voice;
-      const now=context.currentTime,end=now+.018;
+      const {source,gain,start}=voice;
+      const now=context.currentTime;
+      const end=start>now?now:now+(interrupted ? .100 : .018);
       gain.setValueAtTime(1,now);
       gain.linearRampToValueAtTime(0,end);
       source.stop(end);
       voice=null
     }
-    media?.pause();compliment?.pause();
+    if(interrupted&&media&&!media.paused){
+      const start=performance.now();
+      fadeTimer=setInterval(()=>{
+        const volume=Math.max(0,1-(performance.now()-start)/100);
+        media.volume=volume;
+        if(!volume){clearInterval(fadeTimer);media.pause()}
+      },10)
+    }else if(!replacing){
+      clearInterval(fadeTimer);media?.pause()
+    }
+    compliment?.pause();
     finishMedia?.() // pause() does not fire ended.
   }
   function playMedia(player){
@@ -86,7 +101,7 @@ window.sound=(()=>{
   }
   // Prepare the short reaction on its own media channel while the number plays.
   // Keep the normal speech channel available as a fallback on gesture-only players.
-  async function praise(number,name){
+  async function praise(number,name,celebrate,waitAfter=true){
     const key=ticket;
     if(usesBuffers()){
       if(!compliment){
@@ -99,7 +114,10 @@ window.sound=(()=>{
       if(compliment)compliment.src='audio/'+name+'.m4a'
     }
     const last=await number;
-    await wait(gap(last,name));
+    if(key!==ticket)return;
+    // The four notes occupy 702 ms. Keep both voices clear of the last note.
+    if(celebrate)celebrate();
+    await wait(celebrate?Math.max(730,gap(last,name)):gap(last,name));
     if(key!==ticket)return; // Leaving the game or hiding the page calls stop().
     if(compliment){
       current=name;
@@ -109,46 +127,49 @@ window.sound=(()=>{
       if(!ok)await say(name)
     }else await say(name);
     // Don't run the next round's number into the end of the compliment.
-    await wait(gap(name))
+    if(waitAfter)await wait(gap(name))
   }
-  async function say(...names){
+  function say(...names){return sequence(names)}
+  async function sequence(names,cue,{pause,finished}={}){
     // D speaks on touch. Only use the remaining pause after a completed cue.
     const ended=pathEnd;
-    stop();
+    stop(typeof round!=='undefined'&&round&&'CDHQ'.includes(round.mode));
     const key=ticket;
     preload(...names);
     let previous=ended!=null&&/^n\d/.test(names[0])?'D':null;
     let end=ended;
-    const clock=()=>context?context.currentTime*1000:performance.now();
-    for(const name of names){
+    for(const [index,name] of names.entries()){
       const buffer=await load(name);
       if(key!==ticket)return;
-      const due=previous?end+gap(previous,name):0;
+      const due=Math.max(quietUntil,previous?end+gap(previous,name,pause?.(previous,index)):0);
       // Schedule speech against the audio clock. Keep repeated numbers
       // individually interruptible, also on the file:// media player.
-      if(due>clock()&&(!buffer||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
+      if(due>clock()&&(cue||!buffer||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
         await wait(due-clock());
         if(key!==ticket)return
       }
       current=name;
+      cue?.(name,index);
       if(buffer){
         await new Promise(resolve=>{
           const source=context.createBufferSource(),volume=context.createGain();
-          voice={source,gain:volume.gain};
           source.buffer=buffer;
           source.connect(volume).connect(context.destination);
           const start=Math.max(context.currentTime,due/1000);
+          voice={source,gain:volume.gain,start};
           end=(start+buffer.duration)*1000;
           source.onended=resolve;source.start(start)
         })
       }else{
-        media??=new Audio();media.muted=false;media.src='audio/'+name+'.m4a';
+        clearInterval(fadeTimer);
+        media??=new Audio();media.volume=1;media.muted=false;media.src='audio/'+name+'.m4a';
         await playMedia(media);
         end=clock()
       }
       if(key!==ticket)return;
       current=null;voice=null;previous=name;
-      if(name==='D')pathEnd=end
+      if(name==='D')pathEnd=end;
+      finished?.(name,index)
     }
     return previous
   }
@@ -168,5 +189,5 @@ window.sound=(()=>{
       osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01)
     })
   }
-  return {open,stop,preload,say,praise,fx,gap,usesBuffers,get current(){return current},get status(){return context?.state}}
+  return {open,stop,preload,say,sequence,praise,fx,gap,speechGap,usesBuffers,get current(){return current},get status(){return context?.state}}
 })();

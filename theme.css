@@ -70,12 +70,26 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .host{position:absolute;bottom:-1%;width:min(44cqw,35cqh);left:1%;animation:bob 2s ease-in-out infinite alternate}
 @media(orientation:portrait){
   .C:has(#hint .groups) .host{width:min(24cqw,25cqh);bottom:1.5%}
-  .C #hint{left:28%;width:72%}
-  .C #hint .groups{font-size:min(3.45vmin,25px)}
+  .C #hint{left:24%;width:76%}
+  .C #hint .groups{font-size:min(5.3vw,3.9dvh,33px);padding:.48em .58em}
+  .C #hint .groups:has(.ten:nth-child(4)){font-size:min(4vw,3.8dvh,30px)}
 }
 .groups{display:flex;align-items:center;gap:.42em;font-size:clamp(10px,3.7vmin,25px);border-radius:1.35em;background:white;padding:.65em .85em;box-shadow:0 4px 0 #2165ad33}
 .ten{display:grid;grid-template-columns:repeat(5,.72em);gap:.11em}
 .ten i{width:.72em}
+.C #hint .dim{opacity:.32}
+#countNow{
+  position:absolute;right:100%;width:31%;text-align:center;
+  font:1000 min(14vw,8dvh,88px)/1 ui-rounded,system-ui,sans-serif;
+  color:#b42375;-webkit-text-stroke:.12em white;paint-order:stroke fill
+}
+.C:has(#countNow:not(:empty)) .host{visibility:hidden}
+@media(orientation:landscape){
+  .C #hint{position:relative}
+  #countNow{right:0;bottom:100%;width:100%;font-size:min(11dvh,70px)}
+  .C #hint .groups{font-size:min(2.3vw,5.4dvh,32px);padding:.36em .5em}
+  .C #hint .groups:has(.ten:nth-child(4)){font-size:min(1.85vw,5dvh,29px)}
+}
 .ten:nth-child(2) i{filter:hue-rotate(250deg)}
 .ten:nth-child(3) i{filter:hue-rotate(302deg)}
 .ten:nth-child(4) i{filter:hue-rotate(70deg)}
@@ -87,7 +101,14 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .D .piece{color:#074940;top:calc(var(--row1) - var(--side)/2);left:calc(25% - var(--side)/2);right:auto}
 .D .pos1,.D .pos3{left:calc(75% - var(--side)/2)}
 .D .pos2,.D .pos3{top:calc(var(--row2) - var(--side)/2)}
-.D .linked span{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 5px #fffe83)}
+.D .speaking,.D .start-pad{
+  box-shadow:inset 0 0 0 7px #fff576,0 0 14px #fff;
+  filter:brightness(1.13) drop-shadow(0 0 6px #ffcf35)
+}
+@media(prefers-reduced-motion:no-preference){
+  .D .start-pad{animation:start-pad 2.1s ease-in-out infinite}
+  @keyframes start-pad{55%{box-shadow:inset 0 0 0 3px #fff99188;filter:none}}
+}
 .guide{position:absolute;pointer-events:all;cursor:grab;touch-action:none;width:calc(.58 * var(--side));transform:translate(-50%,-130%);transition:top .28s,left .28s,transform .28s;animation:hop 2s infinite}
 .guide.landing{transition:top .38s ease-in-out,left .38s linear,transform .38s ease-in-out}
 /* Wait in the wider of the two channels between the four pads. */

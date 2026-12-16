@@ -89,6 +89,26 @@ function numberRoad(){
   draw()
 }
 
+function pearlCue(name){
+  const shell=name==='n'+round.target;
+  if(!shell&&name!=='n'+round.values[0])return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const el of main.querySelectorAll(shell?'.goal-shell':'.bundle')){
+    el.animate([{scale:1},{scale:reduced?1:shell?1.08:1.04,offset:.4},{scale:1}],
+      {duration:shell?720:590,easing:'ease-in-out'});
+    el.classList.add('gold')
+  }
+}
+function clearPearlCue(){
+  main.querySelectorAll('.gold').forEach(el=>el.classList.remove('gold'))
+}
+function explainPearls(intro){
+  const names=['n'+round.target];
+  if(intro)names.push('Q');
+  if(!round.step)names.push('n'+round.values[0]);
+  clearPearlCue();
+  round.voice=sound.sequence(names,pearlCue,{finished:clearPearlCue})
+}
 function pearlShell(){
   const {target}=round,base=target-target%10;
   by('prompt').innerHTML=`<h1 class="goal-shell" aria-label="진주 ${target}개">
@@ -113,19 +133,25 @@ function pearlShell(){
           b.classList.remove('spill');
           void b.offsetWidth
         }
+        b.style.setProperty('--row-offset',b.offsetTop-b.parentElement.firstElementChild.offsetTop+'px');
         b.classList.add('spill');
         spill=after(()=>b.classList.remove('spill'),480);
-        sound.fx('soft');
-        readCount(target);
         return
       }
       b.setAttribute('aria-pressed',String(!on));
       round.step+=on?-1:1;
       const current=base+round.step;
       by('total').textContent=current;
-      readCount(current);
-      if(current===target)return win(b);
-      sound.fx(on?'drop':'pop')
+      // Cancel even the unspoken part of the introduction on the first tap.
+      clearTimeout(round.promptTimer);
+      sound.stop(true);
+      clearPearlCue();
+      const readTotal=()=>{
+        if(!document.hidden)round.voice=sound.sequence(['n'+current],pearlCue,{finished:clearPearlCue})
+      };
+      if(current===target){
+        readTotal();win(b)
+      }else round.promptTimer=after(readTotal,350)
     }
   })
 }
