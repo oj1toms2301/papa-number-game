@@ -3,6 +3,19 @@ window.sound=(()=>{
   let context, current, voice, ticket=0, media, finishMedia, unlocked=false;
   const buffers=new Map();
   let compliment;
+  // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17 and fix18v.tsv.
+  const speechGap=700;
+  const edges={
+    C:[10,18],D:[0,0],H:[0,6],N:[32,52],Q:[7,53],count:[0,0],
+    cheer1:[19,48],cheer2:[10,42],cheer3:[15,48]
+  };
+  [[0,51],[0,8],[11,48],[12,53],[13,52],[12,48],[14,51],
+   [15,49],[14,51],[0,3],[12,53],[21,47],[19,48],[16,48],
+   [19,49],[17,49],[18,55],[16,47],[14,49],[37,49],[18,47]]
+    .forEach((pair,i)=>edges['n'+(20+i)]=pair);
+  const gap=(from,to)=>speechGap-(edges[from]?.[1]??0)-(edges[to]?.[0]??0);
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let pathEnd;
   function open(){
     try {
       context??=new (window.AudioContext||window.webkitAudioContext)();
@@ -45,7 +58,7 @@ window.sound=(()=>{
     for(const name of names)if(typeof name==='string')load(name)
   }
   function stop(){
-    ticket++; current=null;
+    ticket++; current=null;pathEnd=null;
     if(voice){
       // Fade only the outgoing voice. The next one can start right away.
       const {source,gain}=voice;
@@ -85,29 +98,38 @@ window.sound=(()=>{
       }
       if(compliment)compliment.src='audio/'+name+'.m4a'
     }
-    await number;
-    await new Promise(resolve=>setTimeout(resolve,90));
+    const last=await number;
+    await wait(gap(last,name));
     if(key!==ticket)return; // Leaving the game or hiding the page calls stop().
-    if(!compliment)return say(name);
-    current=name;
-    const ok=await playMedia(compliment);
-    if(key!==ticket)return;
-    current=null;
-    if(!ok)return say(name)
+    if(compliment){
+      current=name;
+      const ok=await playMedia(compliment);
+      if(key!==ticket)return;
+      current=null;
+      if(!ok)await say(name)
+    }else await say(name);
+    // Don't run the next round's number into the end of the compliment.
+    await wait(gap(name))
   }
   async function say(...names){
+    // D speaks on touch. Only use the remaining pause after a completed cue.
+    const ended=pathEnd;
     stop();
     const key=ticket;
     preload(...names);
+    let previous=ended!=null&&/^n\d/.test(names[0])?'D':null;
+    let end=ended;
+    const clock=()=>context?context.currentTime*1000:performance.now();
     for(const name of names){
-      // Numeric entries are quiet gaps in milliseconds, cancelled by replay.
-      if(typeof name==='number'){
-        await new Promise(resolve=>setTimeout(resolve,name));
-        if(key!==ticket)return;
-        continue
-      }
       const buffer=await load(name);
       if(key!==ticket)return;
+      const due=previous?end+gap(previous,name):0;
+      // Schedule speech against the audio clock. Keep repeated numbers
+      // individually interruptible, also on the file:// media player.
+      if(due>clock()&&(!buffer||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
+        await wait(due-clock());
+        if(key!==ticket)return
+      }
       current=name;
       if(buffer){
         await new Promise(resolve=>{
@@ -115,15 +137,20 @@ window.sound=(()=>{
           voice={source,gain:volume.gain};
           source.buffer=buffer;
           source.connect(volume).connect(context.destination);
-          source.onended=resolve;source.start()
+          const start=Math.max(context.currentTime,due/1000);
+          end=(start+buffer.duration)*1000;
+          source.onended=resolve;source.start(start)
         })
       }else{
         media??=new Audio();media.muted=false;media.src='audio/'+name+'.m4a';
-        await playMedia(media)
+        await playMedia(media);
+        end=clock()
       }
       if(key!==ticket)return;
-      current=null;voice=null
+      current=null;voice=null;previous=name;
+      if(name==='D')pathEnd=end
     }
+    return previous
   }
   function fx(type,step=0){
     if(!context)return;
@@ -141,5 +168,5 @@ window.sound=(()=>{
       osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01)
     })
   }
-  return {open,stop,preload,say,praise,fx,usesBuffers,get current(){return current},get status(){return context?.state}}
+  return {open,stop,preload,say,praise,fx,gap,usesBuffers,get current(){return current},get status(){return context?.state}}
 })();

@@ -13,9 +13,11 @@ async function countPraise(game,cheer){
   let last;
   do{
     last=game.counting;
-    await last
+    await last;
+    if(round!==game||document.hidden)return;
+    // An extra tap can also arrive in the pause before the compliment.
+    if(game.counting===last)await sound.praise(last,cheer)
   }while(round===game&&game.counting!==last);
-  if(round===game&&!document.hidden)return sound.praise(last,cheer)
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&round?.counting)round.queue=null
@@ -61,9 +63,9 @@ function numberRoad(){
   }
   function guide(){
     sound.fx('soft');
+    if(!round.left)return bounce(face);
     const next=cells[round.step+1].firstElementChild;
     next.animate([{filter:'none'},{filter:'brightness(1.2)',boxShadow:'inset 0 0 0 6px #ffbc19,0 0 18px #fff177'},{filter:'none'}],{duration:610});
-    if(!round.left)bounce(face)
   }
   die.onclick=()=>{
     if(round.won)return;
@@ -107,6 +109,10 @@ function pearlShell(){
         if(on)return;
         // Keep the winning arrangement and score while the excess pearl pops out.
         clearTimeout(spill);
+        if(b.classList.contains('spill')){
+          b.classList.remove('spill');
+          void b.offsetWidth
+        }
         b.classList.add('spill');
         spill=after(()=>b.classList.remove('spill'),480);
         sound.fx('soft');

@@ -137,15 +137,15 @@ function speak(intro){
   const {target,mode,values,step}=round;
   if(mode==='N'||mode==='Q'){
     round.queue=null;round.counting=null;
-    if(mode==='N')sound.say(...(intro||!step?['N']:[]),'n'+values[step]);
-    else sound.say('n'+target,...(intro?[120,'Q']:[]),...(step?[]:[200,'n'+values[0]]))
+    if(mode==='N')sound.say(...(intro?['N']:[]),'n'+values[step]);
+    else sound.say('n'+target,...(intro?['Q']:[]),...(step?[]:['n'+values[0]]))
   }else if(mode==='D'){
     // On entry, read the instruction. The first pad speaks on contact.
     round.voice=sound.say(step?'n'+values[step-1]:'D')
   }else if(mode==='H'){
     // Start with the number. The first flight follows actual playback, including
     // the short pause between number and instruction, on both audio backends.
-    round.voice=intro?sound.say('n'+target,90,'H'):sound.say('n'+target)
+    round.voice=intro?sound.say('n'+target,'H'):sound.say('n'+target)
   }else sound.say(...(intro?[mode]:[]),'n'+target)
 }
 function bounce(b){
@@ -165,7 +165,7 @@ function help(b,n){
   round.mistakes++;
   sound.fx('soft');bounce(b);
   if(round.mode==='C'){
-    sound.say('n'+n,round.mistakes===2?'count':450,'n'+round.target);
+    sound.say('n'+n,...(round.mistakes===2?['count']:[]),'n'+round.target);
     by('hint').innerHTML=groups(round.target)
   }else if(round.mode==='D'){
     const heard=round.step?round.values[round.step-1]:n;
@@ -179,21 +179,24 @@ function celebrate(mode){
   const field=by('field');
   const actor=field.querySelector('.host,.guide,.rider');
   actor.innerHTML=art.cheer(mode);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced&&mode!=='Q')return;
   // Fit the largest pose to the available space in either orientation. The
   // bunny moves in its own SVG units, independently of the stationary basket.
   const layout=round.layout;
   round.layout=()=>{
     layout?.();
     const w=field.clientWidth,h=field.clientHeight;
+    const room=mode==='Q'?field.querySelector('.singles').offsetTop:h;
+    if(mode==='Q'){
+      actor.style.top=room/2+'px';
+      actor.style.maxWidth=.85*room+'px';
+      if(reduced)return
+    }
     const side=parseFloat(getComputedStyle(actor).width);
     let peak=Math.min(.74*w,.68*h)/side;
     if(mode==='N')peak=1.08;
-    if(mode==='Q'){
-      const room=field.querySelector('.singles').offsetTop;
-      actor.style.top=room/2+'px';
-      peak=Math.min(.74*w,.85*room)/side
-    }
+    if(mode==='Q')peak=Math.min(.74*w,.85*room)/side;
     if(mode==='D')peak=Math.min(.92*w,.92*h)/side;
     if(mode==='H'){
       const cart=by('cart'),unit=side/120;
@@ -204,6 +207,7 @@ function celebrate(mode){
     actor.style.setProperty('--peak',peak)
   };
   round.layout();
+  if(reduced)return;
   field.classList.add(cheers[mode]++%2?'encore':'cheer');
   field.insertAdjacentHTML('beforeend',`<div class="sparkles" aria-hidden="true">${art.twinkle().repeat(6)}</div>`)
 }
@@ -241,7 +245,7 @@ function win(b){
     if(milestones.includes(n))prize(mode,n,stage);
     else begin(mode)
   };
-  // Keep the original result time. A stalled compliment gets at most one extra second.
+  // Leave room for the pauses on both sides of the compliment.
   after(()=>finalVoice.then(()=>{
     if(round!==played)return;
     if(played.counting){
@@ -249,7 +253,7 @@ function win(b){
       praise.then(()=>played.counting).then(advance)
     }else{
       praise.then(advance);
-      after(advance,950)
+      after(advance,950+sound.gap(cheer))
     }
   }),1850);
   after(advance,round.counting?12000:mode==='D'?7500:5200)
@@ -476,9 +480,9 @@ function orchard(intro){
     round.voice.then(()=>slow=false);
     // Allow the 4.2 s loading timeout plus one full playback on the fallback
     // player. Clip lengths come from voice/fix10.tsv and voice/fix10d.tsv.
-    const numberSeconds=[.583,.691,.680,.738,.735,.648,.636,.644,.594,.618,.617,
-      .757,.772,.753,.832,.726,.731,.737,.675,.724,.501];
-    const expected=numberSeconds[round.target-20]+.09+2.246;
+    const numberSeconds=[.583,.744,.680,.738,.735,.648,.636,.644,.594,.690,.617,
+      .757,.772,.753,.832,.726,.731,.737,.675,.755,.501];
+    const expected=numberSeconds[round.target-20]+sound.gap('n'+round.target,'H')/1000+2.246;
     after(()=>slow=false,4200+expected*1000+500)
   }
   frame=requestAnimationFrame(tick);
