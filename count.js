@@ -5,8 +5,9 @@ function numberRoad(){
   const field=by('field'),first=values.indexOf(start),goal=values.indexOf(target);
   by('prompt').innerHTML=`<button class="carrot-sign" aria-label="당근 ${target}">
     ${art.icon('carrot')}<b>${target}</b></button>`;
+  if(game.locate)return hiddenCarrot(game,field);
   field.innerHTML=`<div class="road">${values.map((n,i)=>
-    `<button class="road-step${i===goal?' goal-step':''}" aria-label="${n}${i===goal?' 당근':''}">
+    `<button id="cell${n}" class="road-step${i===goal?' goal-step':''}" aria-label="${n}${i===goal?' 당근':''}">
       <span>${n}</span>${i===goal?art.icon('carrot','carrot'):''}
     </button>`).join('')}</div>${art.icon('bunny','host')}`;
   const road=field.querySelector('.road'),cells=[...road.children];
@@ -109,7 +110,8 @@ function numberRoad(){
       if(game!==round||here===goal)return;
       if(i!==here&&i!==here+1){
         sound.fx('soft');shake(b);light(cells[here+1]);
-        if(++game.mistakes>=2)remind();
+        miss(values[i],values[here+1]);
+        if(game.mistakes>=2)remind();
         else {resetHint();bounce(hand)}
         return
       }
@@ -120,8 +122,51 @@ function numberRoad(){
   draw()
 }
 
+function hiddenCarrot(game,field){
+  const {target,values}=game,goal=values.indexOf(target);
+  const sign=by('prompt').firstElementChild;
+  sign.onclick=()=>by('again').click();
+  game.readGoal=()=>{game.voice=sound.say('n'+target,'where')};
+  field.innerHTML=`<div class="road hidden-road">${values.map(n=>
+    `<button id="cell${n}" class="road-step"><span></span></button>`).join('')}</div>${art.icon('bunny','host')}`;
+  const road=field.firstElementChild,cells=[...road.children],opened=new Set();
+  let glimmer;
+  game.layout=()=>{
+    const count=Math.min(cells.length,Math.floor(Math.max(road.clientWidth,road.clientHeight)/76));
+    const offset=Math.max(0,Math.min(cells.length-count,goal-Math.floor(count/2)));
+    road.style.setProperty('--slots',count);
+    cells.forEach((b,i)=>{
+      b.hidden=i<offset||i>=offset+count;
+      const closed=i>offset&&i<offset+count-1&&!opened.has(i);
+      b.firstElementChild.textContent=closed?'?':values[i];
+      b.classList.toggle('covered',closed)
+    })
+  };
+  cells.forEach((b,i)=>b.onclick=()=>{
+    if(game.won)return;
+    glimmer?.cancel();
+    opened.add(i);
+    if(i===goal){
+      b.classList.add('goal-step');
+      b.insertAdjacentHTML('beforeend',art.icon('carrot','carrot'));
+      game.voice=sound.say('n'+target);
+      win(b)
+    }else{
+      miss(values[i]);shake(b);retryCue(game.readGoal);
+      // Highlight only one neighbour. Keep its number hidden until tapped.
+      const anchor=cells[opened.has(goal+1)&&!opened.has(goal-1)?goal+1:goal-1];
+      glimmer=anchor.firstElementChild.animate([{},
+        {boxShadow:'inset 0 0 0 5px #ffc348',filter:'brightness(1.16)'},{}],
+        {duration:850,easing:'ease-in-out'})
+    }
+    game.layout()
+  });
+  game.layout()
+}
+
 function pearlCue(name){
   const shell=name==='n'+round.target;
+  if(shell&&round.step===round.target%10)return;
   if(!shell&&name!=='n'+round.values[0])return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(const el of main.querySelectorAll(shell?'.goal-shell':'.bundle')){
@@ -135,22 +180,23 @@ function clearPearlCue(){
 }
 function explainPearls(intro){
   const names=['n'+round.target];
-  if(intro)names.push('Q');
-  if(!round.step)names.push('n'+round.values[0]);
+  if(intro&&round.target%10)names.push('Q');
+  if(!round.step&&round.target%10)names.push('n'+round.values[0]);
+  round.lidIdle();
   clearPearlCue();
   round.voice=sound.sequence(names,pearlCue,{finished:clearPearlCue})
 }
 function pearlShell(){
   const {target}=round,base=target-target%10;
-  by('prompt').innerHTML=`<h1 class="goal-shell" aria-label="진주 ${target}개">
-    ${art.icon('shell')}<b>${target}</b>${art.icon('whale','sea-friend')}</h1>`;
+  by('prompt').innerHTML=`<button id="lid" class="goal-shell" aria-label="진주 ${target}개 조개 닫기">
+    ${art.hingedShell()}<b>${target}</b>${art.icon('whale','sea-friend')}</button>`;
   const field=by('field');
   field.innerHTML=`
     <div class="bundles">${Array.from({length:base/10},()=>
       `<div class="bundle" aria-label="진주 10개">${'<i></i>'.repeat(10)}</div>`).join('')}</div>
     <b id="total" aria-live="polite">${base}</b>
     <div class="singles">${Array.from({length:10},(_,i)=>
-      `<button class="single" aria-pressed="false" aria-label="진주 ${i+1}"><i></i></button>`).join('')}</div>
+      `<button id="pearl${i}" class="single" aria-pressed="false" aria-label="진주 ${i+1}"><i></i></button>`).join('')}</div>
     ${art.icon('whale','host')}`;
   let lastCell,lastTap=-Infinity,pendingTotal;
   function flush(){
@@ -160,7 +206,41 @@ function pearlShell(){
     pendingTotal=null
   }
   round.cancelTotal=()=>{clearTimeout(round.promptTimer);pendingTotal=null};
-  field.querySelectorAll('.single').forEach(b=>{
+  const lid=by('lid'),sockets=[...field.querySelectorAll('.single')];
+  let idle;
+  function suggestLid(){
+    if(round.won||base+round.step!==target||lid.classList.contains('ready'))return;
+    clearTimeout(idle);
+    lid.classList.add('ready');
+    round.voice=sound.say('closeShell')
+  }
+  round.lidIdle=()=>{
+    clearTimeout(idle);
+    lid.classList.remove('ready');
+    if(base+round.step===target)idle=after(suggestLid,3200)
+  };
+  function guide(){
+    const left=target-base-round.step;
+    sockets.forEach(b=>b.classList.remove('needed'));
+    if(round.easy&&left){
+      sockets.filter(b=>b.ariaPressed==='false').slice(0,left).forEach(b=>b.classList.add('needed'))
+    }
+  }
+  guide();
+  lid.onclick=()=>{
+    if(round.won)return;
+    clearTimeout(idle);
+    lid.classList.remove('ready');
+    round.cancelTotal();
+    if(base+round.step!==target){
+      miss(base+round.step);shake(lid);guide();retryCue(()=>explainPearls(false));
+      return
+    }
+    lid.classList.add('shut');
+    if(sound.current!=='n'+target||round.voice!==round.totalVoice)round.voice=sound.say('n'+target);
+    win(lid)
+  };
+  sockets.forEach(b=>{
     let spill;
     // Another socket confirms the previous count. Only a second touch on
     // this socket may cancel it before release. Restore it on cancellation.
@@ -172,8 +252,10 @@ function pearlShell(){
     b.onpointercancel=flush;
     b.onclick=()=>{
       const on=b.getAttribute('aria-pressed')==='true';
-      if(round.won){
-        if(on)return;
+      if(round.won)return;
+      if(!on&&round.step===target-base){
+        if(target===base)suggestLid();
+        else if(!lid.classList.contains('ready'))round.lidIdle();
         // Keep the winning arrangement and score while the excess pearl pops out.
         clearTimeout(spill);
         if(b.classList.contains('spill')){
@@ -189,6 +271,8 @@ function pearlShell(){
       round.step+=on?-1:1;
       const current=base+round.step;
       by('total').textContent=current;
+      round.lidIdle();
+      guide();
       // Cancel even the unspoken part of the introduction on the first tap.
       round.cancelTotal();
       const now=performance.now(),toggle=lastCell===b&&now-lastTap<1000;
@@ -202,7 +286,7 @@ function pearlShell(){
       };
       lastCell=b;lastTap=now;
       if(current===target){
-        readTotal();win(b)
+        readTotal();
       }else{
         pendingTotal=readTotal;
         round.promptTimer=after(flush,toggle?240:120)

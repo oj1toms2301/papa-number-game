@@ -38,7 +38,7 @@ function scene(edit){
     ${items}</span>`
 }
 
-function album(){
+function album(onHome=menu){
   clear();
   main.className='album';
   main.innerHTML=art.scenery('menu')+`<header>
@@ -52,7 +52,7 @@ function album(){
         <button id="gifts">${art.icon('gift1')}선물</button></div>
       <div class="pages"></div>
     </section>`;
-  bind('home',menu);
+  bind('home',onHome);
   const land=by('land'),pages=main.querySelector('.pages');
   let moving,dancing,finish;
   const indices=friendNames.map((_,i)=>milestones[i%3]-1);
@@ -144,7 +144,8 @@ function album(){
   }
 }
 
-function prize(mode,n,stage){
+function prize(mode,n,stage,pause){
+  const resume=()=>pause?rest():begin(mode);
   const result=by('prompt')?.innerHTML||'';
   clear();
   const id=stage*3+milestones.indexOf(n),name=friendNames[id];
@@ -160,7 +161,7 @@ function prize(mode,n,stage){
         <span id="portrait" aria-label="${name}">${art.portrait(id)}</span>
         <strong>${name}</strong>
       </button></div>`;
-    bind('home',menu);bind('next',()=>begin(mode));
+    bind('home',menu);bind('next',resume);
     sound.say('gift');
     const sticker=by('next'),r=sticker.getBoundingClientRect();
     const dest=main.querySelector('.pocket').getBoundingClientRect();
@@ -175,7 +176,7 @@ function prize(mode,n,stage){
         {transform:`translate(${x}px,${y}px) scale(.1)`,opacity:0}
       ],{duration:1950,easing:'ease-in-out',fill:'forwards'})
     }
-    after(()=>begin(mode),2000);
+    after(resume,2000);
     return
   }
   const gift=Math.max(0,save.clears-1)%giftNames.length;
@@ -195,7 +196,9 @@ function prize(mode,n,stage){
         <button id="next" aria-label="계속 놀기">${art.icon('play')}</button>
       </div>
     </section>`;
-  bind('home',menu);bind('decorate',album);bind('next',()=>begin(mode));
+  const onHome=pause?rest:menu;
+  bind('home',onHome);bind('decorate',()=>album(onHome));bind('next',resume);
+  if(pause)by('next').ariaLabel='오늘은 여기까지!';
   const panel=by('portrait');
   sound.say(stage?'done':'next').then(heard=>{
     if(heard&&panel.isConnected)after(()=>sound.fx('win'),sound.gap(heard,null,150))

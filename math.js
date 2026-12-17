@@ -1,5 +1,5 @@
 'use strict';
-// A shuffled deck per range. Paths draw their starting number separately.
+// Keep old path queue bounds for saved islands.
 const numbers = (() => {
   const ranges=[[20,30],[31,40]];
   const pathLength=4;
@@ -16,20 +16,6 @@ const numbers = (() => {
   }
   // Only 27 reaches the first boundary without showing a locked number.
   const crossings=[[27],[29,37]];
-  function drawStart(s){
-    const high=ranges[s.stage][1];
-    while(s.starts.length&&s.starts.at(-1)+pathLength-1>high)s.starts.pop();
-    if(!s.starts.length){
-      // Five paths: one crossing in each outer pair and a plain middle.
-      const [a,b,c]=mix(range(s.stage,pathLength));
-      const [x,y=x]=mix([...crossings[s.stage]]);
-      const first=mix([a,x]);
-      if(first.at(-1)===(s.lastStart??s.last-(pathLength-1)))first.reverse();
-      s.starts=[...mix([c,y]),b,...first]
-    }
-    s.lastStart=s.starts.pop();
-    return s.lastStart
-  }
   function question(s,mode){
     if(mode==='N'){
       const high=ranges[s.stage][1],low=high-10;
@@ -52,7 +38,7 @@ const numbers = (() => {
       return {start,target,values:Array.from({length:high-first+1},(_,i)=>first+i)}
     }
     if(mode==='Q'){
-      // Keep the original listening/fruit deck intact. Zero singles need no tap.
+      // Draw ordinary shell rounds separately from the zero and memory rounds.
       const pool=range(s.stage).filter(n=>n%10);
       if(!Array.isArray(s.singles)||!s.singles.length||!s.singles.every(n=>pool.includes(n))){
         s.singles=mix(pool);
@@ -61,10 +47,21 @@ const numbers = (() => {
       const target=s.lastSingle=s.singles.pop();
       return {target,values:[target-target%10]}
     }
+    if(mode==='H'){
+      const small=Math.random()<.25;
+      const pool=range(s.stage);
+      // Reserve room to widen the gap on the same side of the answer.
+      const target=mix(pool.filter(n=>Math.abs(n-easier({small},s.stage))>=4))[0];
+      const other=target+(small?1:-1)*(1+Math.floor(Math.random()*3));
+      return {small,target,values:mix([target,other])}
+    }
     if(mode==='D'){
-      const n=drawStart(s);
-      const values=Array.from({length:pathLength},(_,i)=>n+i);
-      return {target:values.at(-1),values}
+      const edge=(s.plays?.D??0)%5===2;
+      const delta=edge?(s.stage?-1:1):Math.random()<.5?1:-1;
+      const low=s.stage?30:20;
+      const start=edge?30-delta:low+(delta<0?1:0)+Math.floor(Math.random()*10);
+      const target=start+delta;
+      return {start,target,delta,values:mix([start,target,mix([start-delta,target+delta].filter(n=>n>=low&&n<=low+10))[0]])}
     }
     if(!s.deck.length){
       s.deck=mix(range(s.stage));
@@ -74,9 +71,39 @@ const numbers = (() => {
     const other=mix(range(s.stage).filter(x=>x!==n));
     return {target:n, values:mix([n,...other.slice(0,2)])}
   }
+  function easier(q,stage){return ranges[stage][q.small?1:0]}
+  function choices(target,low){
+    const first=Math.min(low+8,Math.max(low,target-Math.floor(Math.random()*3)));
+    return mix([first,first+1,first+2])
+  }
+  // Special rounds are counted by completed games, independently on each island.
+  function play(s,mode){
+    const turn=s.plays?.[mode]??0;
+    if(mode==='Q'&&turn%4===3){
+      const low=s.stage?30:20;
+      const target=low+1+Math.floor(Math.random()*5);
+      return {flash:true,target,values:choices(target,low)}
+    }
+    if(mode==='Q'&&turn%8===5){
+      const target=s.stage?40:turn%16===5?20:30;
+      return {target,values:[target]}
+    }
+    const q=numbers.question(s,mode);
+    if(mode==='N'&&turn%4===3){
+      // Always leave a numbered landmark on each side of the hiding spots.
+      q.locate=true;
+      q.target=ranges[s.stage][1]-9+Math.floor(Math.random()*9)
+    }
+    // Begin with a familiar in-range set, then contrast tens twice in three rounds.
+    if(mode==='C'&&turn%3!==0){
+      const pair=q.target+(q.target<30?10:-10);
+      if(!q.values.includes(pair))q.values[q.values.findIndex(n=>n!==q.target)]=pair
+    }
+    return q
+  }
   function groups(n){
     return Array.from({length:Math.ceil(n/10)},(_,i)=>Math.min(n-i*10,10))
   }
-  return {ranges,range,mix,question,groups,pathLength,crossings}
+  return {ranges,range,mix,question,play,easier,groups,pathLength,crossings}
 })();
 if(typeof module!=='undefined')module.exports=numbers;

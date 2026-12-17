@@ -1,0 +1,107 @@
+[hidden]{display:none!important}
+#D strong{font-size:min(12cqw,12cqh)}
+.parent{display:flex;flex-direction:column;background:#e8faff}
+.parent header{display:flex;align-items:center;flex-direction:row-reverse;justify-content:space-between;padding-left:7%}
+#history{overflow:auto;touch-action:pan-y;padding:0 7% 2em;font-size:18px;line-height:1.6}
+body:has(.parent){touch-action:pan-y}
+#history h2{font-size:20px;color:#1559aa;margin:1em 0 .25em}
+#history p{white-space:pre-line;margin:0;padding:.8em;background:white;border-radius:16px}
+.break{display:flex;flex-direction:column;gap:4vmin;align-items:center;justify-content:center}
+.bye{width:min(74vw,48dvh)}
+.break .fin{animation-iteration-count:infinite}
+#more{display:flex;align-items:center;justify-content:center;gap:.4em;background:#dc236c;color:white;min-height:80px;padding:0 1.5em;border-radius:50px;box-shadow:0 6px #9a246a;font-size:clamp(22px,5vmin,40px)}
+#more svg{width:2em}
+
+/* The quantity on each basket keeps its five-by-two groups even on a retry. */
+.H #prompt{gap:3vmin}
+.H h1{white-space:nowrap;letter-spacing:0;word-spacing:.12em;font-size:clamp(21px,6.8vmin,42px)}
+.size-cue{display:flex;align-items:center;justify-content:center;gap:.28em;font-size:min(5vmin,31px);color:#d84b22;filter:drop-shadow(0 3px white)}
+.size-cue svg:first-child{width:3.8em}
+.size-cue svg:last-child{width:1.62em}
+.size-down{color:#166ab6}
+.size-down svg:first-child{width:1.85em}
+.size-down svg:last-child{rotate:180deg}
+@media(orientation:landscape){
+  .H #prompt{flex-direction:column;gap:1vmin}
+}
+.baskets,.answers{display:flex;justify-content:space-evenly;width:100%}
+.baskets{position:absolute;top:1%;height:48%}
+.baskets button{display:flex;flex-direction:column;align-items:center;width:46%;gap:1cqh;justify-content:center}
+.basket{display:grid;place-items:center;width:min(100%,26cqh);aspect-ratio:1;position:relative}
+.basket svg{position:absolute;width:100%}
+.basket b,.answers b,.boat b{
+  font:1000 min(16cqw,11cqh)/1 ui-rounded,system-ui,sans-serif;letter-spacing:-.04em;
+  color:#703822;position:relative;translate:0 -40%;text-shadow:0 3px white
+}
+.baskets .groups{display:grid;grid-template-columns:repeat(2,1fr);font-size:min(3.25cqw,3cqh);min-height:5.1em;align-content:start;padding:.6em;transition:font-size .32s}
+.easy .baskets .groups{font-size:min(4.65cqw,4cqh)}
+.number-line{position:absolute;top:63%;left:10%;width:80%;display:flex;justify-content:space-between;height:5px;background:#954b31;border-radius:3px;z-index:2}
+.number-line i{height:15px;width:4px;border-radius:5px;background:#954b31;position:relative;top:-5px;font-style:normal}
+.number-line small,.scale-mark{position:absolute;left:50%;translate:-50% 0;font-weight:950}
+.number-line small{top:100%;font-size:min(4cqw,5cqh);color:#75361d}
+.scale-mark{font-size:min(7cqw,8cqh);background:white;bottom:140%;border-radius:.6em;padding:.14em .26em;box-shadow:0 3px #75361d44}
+.scale-mark.chosen{background:#ffdf4b;bottom:calc(140% + 1.65em);color:#823417}
+.scale-mark:after{content:"";position:absolute;left:50%;width:3px;top:100%;background:#954b31;height:7px}
+.chosen:after{height:calc(1.65em + 7px);background:#d37915}
+#rail{height:max(76px,min(41cqw,24cqh,235px))}
+#cart{left:50%;width:clamp(82px,min(33cqw,24cqh),225px);pointer-events:auto;cursor:grab;translate:calc(-50% + var(--dx,0px)) 0}
+.H.happy .baskets{opacity:0;transition:opacity .35s}
+.H.happy .number-line{top:23%;transition:top .4s}
+.H.happy #cart{pointer-events:none}
+@media(orientation:landscape){
+  .baskets button{flex-direction:row;gap:1cqw}
+  .basket{width:min(18cqw,32cqh)}
+  .baskets .groups{font-size:min(2cqw,3.5cqh)}
+  .easy .baskets .groups{font-size:min(2.55cqw,4.2cqh)}
+  .H.happy .number-line{top:30%}
+}
+
+/* One leaf is the ferry. The frog actually leaves or lands on that leaf. */
+.boat,.dock,.guide{position:absolute;translate:-50% -50%}
+.boat,.dock{display:grid;place-items:center;top:43%;left:69%;width:min(55cqw,55cqh)}
+.dock{left:18%;width:min(31cqw,31cqh)}
+.boat svg{width:100%}
+.boat b,.answers b{position:absolute;translate:0 -3%;color:#155343;text-shadow:0 2px #e1ffa0}
+.guide{left:18%;top:calc(43% - min(11cqw,11cqh));width:clamp(80px,min(30cqw,29cqh),175px);pointer-events:auto;cursor:grab;z-index:2;transform:translate(var(--dx,0),var(--dy,0))}
+.guide.aboard{left:69%;top:calc(43% - min(21cqw,21cqh))}
+.jump-path{position:absolute;left:23%;width:32%;height:min(24cqh,35cqw);bottom:calc(57% + min(9cqw,9cqh));color:#096972;opacity:.6;filter:drop-shadow(0 2px white);pointer-events:none}
+.jump-path.leaving{left:33%}
+.jump-path svg{width:100%;height:100%}
+.happy .jump-path{display:none}
+.answers{position:absolute;bottom:4%;height:30%;min-height:76px;transition:opacity .24s}
+.answers.waiting{opacity:0;pointer-events:none}
+.answers button{display:grid;place-items:center;width:32%;min-width:76px}
+.answers svg{width:min(100%,31cqh);min-width:76px}
+.answers b{font-size:min(11cqw,12cqh)}
+.D #prompt h1{font-size:clamp(19px,6.6vmin,42px)}
+@media(orientation:landscape){
+  .D #prompt h1{font-size:min(5.5vmin,3.5vw)}
+}
+.hidden-road .road-step.covered span{background:#9de0bd;color:#187f70}
+.hidden-road .road-step:not(.goal-step) span{padding:0}
+#lid{pointer-events:auto;min-width:76px;min-height:76px}
+#lid.ready>svg:first-child{filter:drop-shadow(0 0 7px #ffba00) drop-shadow(0 0 4px white)}
+#lid.ready:not(.shut) b{color:#b42375}
+.single.needed::before{box-shadow:inset 0 0 0 6px #ffba00,0 0 0 3px white}
+#lid :is(.front-lid,.back-lid){transform-origin:60px 82px}
+#lid .front-lid{transform:scaleY(0)}
+#lid.shut .back-lid{transform:scaleY(0);transition:transform .18s ease-in}
+#lid.shut .front-lid{transform:scaleY(.54);transition:transform .22s .18s ease-out}
+#lid.shut :is(b,.inside){opacity:0;transition:opacity .18s}
+@media(prefers-reduced-motion:no-preference){
+  #lid.ready:not(.shut)>svg:first-child{animation:beckon .72s ease-in-out alternate infinite}
+  @keyframes beckon{to{scale:1.08;rotate:4deg}}
+}
+.Q:has(.memory) #field{display:block}
+.memory{position:absolute;inset:0 0 35%;display:grid;place-items:center}
+.memory .groups{display:grid;grid-template-columns:repeat(2,1fr);font-size:min(9cqw,8cqh)}
+.memory svg{display:none;height:92%;position:absolute}
+.memory.covered svg{display:block}
+.memory.covered .groups,.happy .memory{visibility:hidden}
+.Q .answers b{color:#324389;text-shadow:0 2px white}
+.Q .answers:has(.picked) button:not(.picked){opacity:.2;transition:opacity .2s}
+@media(orientation:portrait) and (max-height:650px){
+  .Q .bundle{max-width:25cqh}
+  .H .baskets .groups{font-size:min(3.2cqw,3.2cqh)}
+  .H .easy .baskets .groups{font-size:min(4.4cqw,3.9cqh)}
+}

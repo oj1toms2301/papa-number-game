@@ -2,11 +2,14 @@
 window.sound=(()=>{
   let context, current, voice, ticket=0, media, finishMedia, unlocked=false;
   const buffers=new Map();
-  let compliment;
+  let dropEnd=0;
   // Leading/trailing silence (ms) from voice/fix10, fix10d, fix12, fix17, fix18v, fix20v, fix21 and fix22.tsv.
   const speechGap=700;
   const edges={
     C:[10,18],D:[0,0],H:[0,6],N:[0,45],Q:[7,53],count:[0,0],next:[32,16],done:[6,29],
+    // Audible edges of the 1.7x clips, measured in 5 ms windows by kid-record.
+    bigger:[2,21],smaller:[0,30],foundC:[143,0],foundBig:[1,0],foundSmall:[1,25],
+    foundPlus:[10,14],foundMinus:[12,0],foundN:[12,0],foundPlace:[2,2],foundQ:[39,11],foundFlash:[36,0],
     cheer1:[19,48],cheer2:[10,42],cheer3:[15,48]
   };
   [[0,47],[1,59],[11,48],[12,53],[13,52],[12,48],[14,51],
@@ -83,7 +86,6 @@ window.sound=(()=>{
     }else if(!replacing){
       clearInterval(fadeTimer);media?.pause()
     }
-    compliment?.pause();
     finishMedia?.() // pause() does not fire ended.
   }
   function playMedia(player){
@@ -99,42 +101,24 @@ window.sound=(()=>{
       player.play().catch(()=>finish(false))
     })
   }
-  // Prepare the short reaction on its own media channel while the number plays.
-  // Keep the normal speech channel available as a fallback on gesture-only players.
   async function praise(number,name,celebrate,waitAfter=true){
     const key=ticket;
-    if(usesBuffers()){
-      if(!compliment){
-        const player=new Audio();
-        try{
-          context.createMediaElementSource(player).connect(context.destination);
-          compliment=player
-        }catch{ /* Use the speech buffer on devices without a media source. */ }
-      }
-      if(compliment)compliment.src='audio/'+name+'.m4a'
-    }
+    preload(name);
     const last=await number;
     if(key!==ticket)return;
-    // The four notes occupy 702 ms. Keep both voices clear of the last note.
-    if(celebrate){
-      await wait(gap(last,null,150));
-      if(key!==ticket)return;
-      celebrate()
-    }
-    await wait(celebrate?Math.max(730,gap(last,name)):gap(last,name));
-    if(key!==ticket)return; // Leaving the game or hiding the page calls stop().
-    if(compliment){
-      current=name;
-      const ok=await playMedia(compliment);
-      if(key!==ticket)return;
-      current=null;
-      if(!ok)await say(name)
-    }else await say(name);
-    // Don't run the next round's number into the end of the compliment.
+    await wait(gap(last,null,150));
+    if(key!==ticket)return;
+    // Schedule against the final oscillator, allowing for silence in the clip.
+    const end=celebrate()??clock()+702;
+    // Keep the number as the last voice during the fanfare. Queue the
+    // preloaded praise near the final note, with time for its silent lead-in.
+    await wait(end-clock()-100);
+    if(key!==ticket)return;
+    await sequence([name],null,{startAt:end+gap(null,name,165)});
     if(waitAfter)await wait(gap(name))
   }
   function say(...names){return sequence(names)}
-  async function sequence(names,cue,{pause,finished}={}){
+  async function sequence(names,cue,{pause,finished,startAt=0}={}){
     // D speaks on touch. Only use the remaining pause after a completed cue.
     const ended=pathEnd;
     stop(typeof round!=='undefined'&&round&&'CDHNQ'.includes(round.mode));
@@ -145,7 +129,8 @@ window.sound=(()=>{
     for(const [index,name] of names.entries()){
       const buffer=await load(name);
       if(key!==ticket)return;
-      const due=Math.max(quietUntil,previous?end+gap(previous,name,pause?.(previous,index)):0);
+      if(name==='bigger'||name==='smaller')startAt=dropEnd+gap(null,name,200);
+      const due=Math.max(quietUntil,startAt,previous?end+gap(previous,name,pause?.(previous,index)):0);
       // Schedule speech against the audio clock. Keep repeated numbers
       // individually interruptible, also on the file:// media player.
       if(due>clock()&&(cue||!buffer||name==='H'||previous==='H'||(/^n\d/.test(previous)&&/^n\d/.test(name)))){
@@ -181,6 +166,7 @@ window.sound=(()=>{
     if(!context)return;
     const notes={drop:[410],pop:[530,810],hop:[392,494,587].slice(step,step+1),
       glide:[330],win:[523,659,784,1046],soft:[300]}[type];
+    let end;
     notes.forEach((hz,i)=>{
       const start=context.currentTime+i*(type==='pop'?.047:.104);
       const osc=context.createOscillator(),gain=context.createGain();
@@ -190,8 +176,11 @@ window.sound=(()=>{
       gain.gain.setValueAtTime(0,start);
       gain.gain.linearRampToValueAtTime(type==='soft'?.049:.058,start+.013);
       gain.gain.exponentialRampToValueAtTime(.0001,start+len);
-      osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01)
-    })
+      osc.connect(gain).connect(context.destination);osc.start(start);osc.stop(start+len+.01);
+      end=(start+len+.01)*1000
+    });
+    if(type==='drop')dropEnd=end;
+    return end
   }
   return {open,stop,preload,say,sequence,praise,fx,gap,speechGap,usesBuffers,get current(){return current},get status(){return context?.state}}
 })();

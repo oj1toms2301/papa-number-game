@@ -54,9 +54,9 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 #hint{position:absolute;bottom:1.8%;width:100%}
 #field{position:relative;container-type:size;touch-action:none;min-height:0;min-width:0;overflow:hidden;--side:clamp(124px,min(43cqw,38cqh),272px)}
 .piece{width:var(--side);height:var(--side);border-radius:50%;position:absolute;display:grid;place-items:center}
-.piece span,.fruit{display:grid;place-items:center;width:100%;height:100%;pointer-events:none;position:relative}
-.piece svg,.fruit svg{width:100%;position:absolute}
-.piece b,.fruit b,.result b{font:1000 calc(var(--side) * .369)/1 "Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;letter-spacing:-.04em;-webkit-text-stroke:.02em;z-index:1}
+.piece span{display:grid;place-items:center;width:100%;height:100%;pointer-events:none;position:relative}
+.piece svg{width:100%;position:absolute}
+.piece b,.result b{font:1000 calc(var(--side) * .369)/1 "Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;letter-spacing:-.04em;-webkit-text-stroke:.02em;z-index:1}
 .piece b{translate:0 -5%}
 .pos0{top:6%;left:5%}
 .pos1{top:1%;right:5%}
@@ -97,48 +97,8 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .result{display:flex;gap:.65em;align-items:center;animation:arrive .25s ease-out}
 @keyframes arrive{from{scale:.7;opacity:0}}
 .D{background:linear-gradient(#adfff6,#49dbd9 80%,#21c7cd)}
-.D #field{--side:clamp(132px,min(42cqw,28cqh),272px);--row1:26%;--row2:71%;--gap:45cqh}
-.D .piece{color:#074940;top:calc(var(--row1) - var(--side)/2);left:calc(25% - var(--side)/2);right:auto}
-.D .pos1,.D .pos3{left:calc(75% - var(--side)/2)}
-.D .pos2,.D .pos3{top:calc(var(--row2) - var(--side)/2)}
-.D .mistake svg{filter:hue-rotate(95deg)}
-.D .speaking,.D .start-pad{
-  box-shadow:inset 0 0 0 7px #fff576,0 0 14px #fff;
-  filter:brightness(1.13) drop-shadow(0 0 6px #ffcf35)
-}
-@media(prefers-reduced-motion:no-preference){
-  .D .start-pad{animation:start-pad 2.1s ease-in-out infinite}
-  @keyframes start-pad{55%{box-shadow:inset 0 0 0 3px #fff99188;filter:none}}
-}
-.guide{position:absolute;pointer-events:all;cursor:grab;touch-action:none;width:calc(.58 * var(--side));transform:translate(-50%,-130%);transition:top .28s,left .28s,transform .28s;animation:hop 2s infinite}
-.guide.landing{transition:top .38s ease-in-out,left .38s linear,transform .38s ease-in-out}
-/* Wait in the wider of the two channels between the four pads. */
-.guide.waiting{
-  left:50%;top:calc((var(--row1) + var(--row2))/2);
-  width:min(.58 * var(--side),max(50cqw,var(--gap)) - var(--side) - 4px);
-  transform:translate(-50%,-50%);cursor:default;transition:none;animation:none
-}
-.trail{position:absolute;inset:0;pointer-events:none;stroke-linecap:round;stroke-linejoin:round;fill:none}
-#border{stroke:white;stroke-width:26}
-#solid,#lead{stroke:var(--pink);stroke-width:19}
-#glitter{stroke:#fff6cf;stroke-width:3;opacity:.78}
-#lead{stroke-dasharray:2 15;stroke-width:11}
 .H{background:linear-gradient(#ffe992,#fff8dc 45%,#ffebaa)}
 .H h1{font-size:clamp(21px,5.5vmin,42px)}
-.H #field{--fruit:min(32cqw,31cqh,205px)}
-.fruit{position:absolute;top:0;left:0;width:var(--fruit);height:var(--fruit);will-change:transform;z-index:1;pointer-events:none}
-.fruit b{font-size:calc(.36 * var(--fruit));color:white;translate:0 12%;text-shadow:0 3px 0 #c71552}
-.fruit>span{position:relative;display:grid;place-items:center;width:100%;height:100%}
-.away>span{animation:away .42s ease-out forwards}
-@keyframes away{to{transform:translateY(-66%) scale(.55);opacity:0}}
-.caught>span{animation:catch-fruit .32s ease-in forwards}
-@keyframes catch-fruit{
-  34%{transform:translateY(4%) scale(.94);opacity:1}
-  to{transform:translateY(22%) scale(.18);opacity:0}
-}
-.H.happy #prompt>:not(.result),.H.happy .fruit:not(.caught){animation:fade-away .2s ease-out forwards}
-.H.happy .result{position:absolute;animation-delay:.1s;animation-fill-mode:backwards}
-@keyframes fade-away{to{opacity:0}}
 #rail{position:absolute;bottom:0;width:100%;height:max(var(--hit),min(41cqw,38cqh,235px));cursor:ew-resize}
 #cart{position:absolute;bottom:6%;width:min(33cqw,36cqh,225px);translate:-50% 0;pointer-events:none}
 .rider{width:100%}
@@ -147,7 +107,7 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
 .slide-left{left:-31%;--shift:-22%}
 .slide-right{right:-31%;--shift:22%;scale:-1 1}
 @keyframes slide-cue{0%,100%{opacity:.45}55%{opacity:1;translate:var(--shift) 0}}
-#rail[aria-valuenow="1"] .slide-left,#rail[aria-valuenow="3"] .slide-right,.happy #cart span{display:none}
+.happy #cart span{display:none}
 @media(orientation:landscape){
   main{--u:min(.53vw,1dvh)}
   #progress .jar{width:min(15dvh,110px)}
@@ -160,7 +120,6 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   .C .pos0{top:calc(52% - var(--side)/2);left:3%}
   .C .pos1{top:calc(52% - var(--side)/2);right:3%}
   .C .pos2{top:8%}
-  .D #field{--side:clamp(132px,min(39cqw,35cqh),272px);--row1:31%;--row2:79%;--gap:48cqh}
   .host{left:36%;bottom:0}
   .result{flex-direction:column;gap:.25em}
   .groups{font-size:min(3.4vmin,1.55vw)}
@@ -171,18 +130,15 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   .playing header{justify-content:space-evenly}
   .playing{grid-template-rows:49% 34% 17%}
 }
-@media(max-width:365px) and (orientation:portrait){
+@media(max-width:384px) and (orientation:portrait){
   main{--hit:104px}
   .playing .meter{font-size:12px}
   #progress .jar{width:16vw}
 }
 @media(prefers-reduced-motion:reduce){
-  .guide.landing{transition:none}
   .sky,.sky-light,.logo,.bob,.float,.blink,.hop,.guide,.glint,.luster path,.host,.C .piece:not(.popped) span{animation:none}
 }
 
-.demo{animation:none;filter:drop-shadow(0 2px 2px #ff3899);z-index:3;background:white;width:9px;margin:-4.5px}
-.demo.start-cue{inset:10% 4%;width:auto;aspect-ratio:auto;margin:0;background:transparent;filter:none;box-shadow:0 0 12px 5px #fff9a0,inset 0 0 8px 3px white}
 /* Keep the whole celebration inside the existing 1.85 s answer. */
 .happy .host,.happy .guide{animation:none}
 .happy .paws{opacity:0}
@@ -218,9 +174,9 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
     76%{transform:var(--middle) translateY(4%) rotate(-372deg) scale(.95)}
     to{transform:rotate(-360deg)}
   }
-  .D.happy .piece,.D.happy .trail{opacity:.09;transition:opacity .42s .22s}
+  .D.happy :is(.dock,.boat,.answers){opacity:.09;transition:opacity .42s .22s}
   .cheer .guide,.encore .guide{
-    --home:translate(-50%,-130%);--middle:var(--home) translate(var(--in),var(--lift)) scale(var(--peak));
+    --home:translate(0,0);--middle:var(--home) translate(var(--in),var(--lift)) scale(var(--peak));
     animation:frog-hop 1.52s ease-in-out .27s
   }
   .encore .guide{animation-name:frog-dance}
@@ -288,7 +244,6 @@ h1{margin:0;font-size:clamp(24px,7.4vmin,48px);letter-spacing:-.05em;font-weight
   .H .shore{height:27%}
 }
 @media(prefers-reduced-motion:reduce){
-  .demo{display:none}
   .slide-left,.slide-right{animation:none}
 }
 
